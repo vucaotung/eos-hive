@@ -618,11 +618,11 @@
     },
     {
       "resource_key": "name:nước",
-      "unit_price": "12000",
+      "unit_price": "12",
       "currency": "VND",
       "resource_name": "Nước",
       "resource_type": "material",
-      "unit": "m3"
+      "unit": "lít"
     },
     {
       "resource_key": "name:đinh các loại",
