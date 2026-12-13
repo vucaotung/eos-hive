@@ -32,18 +32,18 @@ for m in sorted(mats,key=lambda m:-m['n']):
     key=(m['name'],m['unit'])
     if key in MAN:
         p,note=MAN[key]; matrows.append([m['name'],m['unit'],m['n'],p,'chọn tay',note]); add(m['name'],m['unit'],p,'material','',1)
-    elif m['conf']=='cao':
-        matrows.append([m['name'],m['unit'],m['n'],m['price'],'cao',m['ex']]); add(m['name'],m['unit'],m['price'],'material','',1)
+    elif m['conf'] in ('cao','trung bình') and m.get('price'):
+        matrows.append([m['name'],m['unit'],m['n'],m['price'],m['conf'],m['ex']]); add(m['name'],m['unit'],m['price'],'material','',1)
     else:
         matrows.append([m['name'],m['unit'],m['n'],m.get('price'),m['conf']+' (chưa nạp)',m['ex']])
 for e in sorted(eqs,key=lambda e:-e['n']):
-    if e['conf']=='cao':
-        eqrows.append([e['name'],e['unit'],e['n'],e['price'],e['price2'],'cao',e['ex']]); add(e['name'],e['unit'],e['price'],'equipment','',1)
+    if e['conf'] in ('cao','trung bình') and e.get('price'):
+        eqrows.append([e['name'],e['unit'],e['n'],e['price'],e['price2'],e['conf'],e['ex']]); add(e['name'],e['unit'],e['price'],'equipment','',1)
     else: eqrows.append([e['name'],e['unit'],e['n'],e['price'],e['price2'],e['conf']+' (chưa nạp)',e['ex']])
 json.dump({'items':items},open('/mnt/project-files/dinh-muc/bang-gia-HN-2026Q3-erp-bulk.json','w'),ensure_ascii=False)
 c=collections.Counter(i['resource_type'] for i in items); print(len(items),c)
 def share(rows,col):
-    t=sum(r[2] for r in rows); h=sum(r[2] for r in rows if str(r[col]).startswith(('cao','chọn','QĐ'))); return h/t
+    t=sum(r[2] for r in rows); h=sum(r[2] for r in rows if str(r[col]).startswith(('cao','trung','chọn','QĐ'))); return h/t
 print('mat usage',share(matrows,4),'eq usage',share(eqrows,5),'lab',share(lab,6))
 wb=Workbook(); H=Font(bold=True,color='FFFFFF'); F=PatternFill('solid',fgColor='1F4E78')
 def sheet(ws,hdr,rows,widths):
