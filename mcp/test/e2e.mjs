@@ -805,6 +805,17 @@ try {
     assert.equal(denied.isError, true, 'agent không có quyền ERP không thấy công cụ ERP');
     assert.ok(!(await vt.listTools()).tools.some((t) => t.name.startsWith('eos_erp_')));
     assert.equal((await er.listTools()).tools.filter((t) => t.name.startsWith('eos_erp_')).length, 6);
+    assert.ok((await er.listTools()).tools.some((t) => t.name === 'eos_soat_thanh_toan'));
+    assert.ok(!(await vt.listTools()).tools.some((t) => t.name === 'eos_soat_thanh_toan'));
+    const st = json(await er.callTool({ name: 'eos_soat_thanh_toan', arguments: { task: 505,
+      hop_dong: { ty_le_thu_hoi_tam_ung: 0.2, ty_le_giu_lai_bao_hanh: 0.05, nguon_thu_hoi: 'HĐ điều 5', nguon_giu_lai: 'HĐ điều 6' },
+      dot: { so_dot: 1, ty_le_thu_hoi_de_nghi: 0.2, ty_le_giu_lai_de_nghi: 0.05, ngay_nghiem_thu: '2026-12-01', ngay_thi_cong_nhat_ky: '2026-11-28',
+        hang_muc: [{ ten: 'Bê tông móng', don_vi: 'm3', khoi_luong_de_nghi: 10, khoi_luong_nghiem_thu: 10, khoi_luong_thiet_ke: 10, don_gia_de_nghi: 2000000, don_gia_hop_dong: 2000000, nguon: 'BBNT 01' }] } } }));
+    assert.equal(st.tong.de_xuat_theo_hop_dong, 15000000);
+    assert.match(st.markdown, /BẢN NHÁP/);
+    const st2 = await er.callTool({ name: 'eos_soat_thanh_toan', arguments: { task: 503, hop_dong: { ty_le_thu_hoi_tam_ung: 0.2, ty_le_giu_lai_bao_hanh: 0.05, nguon_thu_hoi: 'xx', nguon_giu_lai: 'xx' },
+      dot: { so_dot: 1, ty_le_thu_hoi_de_nghi: 0.2, ty_le_giu_lai_de_nghi: 0.05, hang_muc: [{ ten: 'a', don_vi: 'm3', khoi_luong_de_nghi: 1, don_gia_de_nghi: 1, nguon: 'xx' }] } } });
+    assert.ok(st2.isError);
     const other = await er.callTool({ name: 'eos_erp_read', arguments: { task: 503, resource: 'projects' } });
     assert.equal(other.isError, true, 'việc không phải của du-toan');
     const l0 = json(await er.callTool({ name: 'eos_erp_links', arguments: { task: 'T-505' } }));

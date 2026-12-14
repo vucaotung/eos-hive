@@ -17,6 +17,8 @@ node --test test/weknora.test.mjs >/dev/null 2>&1 || { echo "weknora: THẤT B�
 # Máy khách ERP: danh sách cho phép, chặn ghi/xóa/thanh toán, chữ ký webhook (thuần hàm)
 node --test test/erp.test.mjs 2>&1 | grep -E "^# (tests|pass|fail)" | tr '\n' ' '; echo
 node --test test/erp.test.mjs >/dev/null 2>&1 || { echo "erp: THẤT BẠI" >&2; exit 1; }
+node --test test/thanhtoan.test.mjs 2>&1 | grep -E "^# (tests|pass|fail)" | tr '\n' ' '; echo
+node --test test/thanhtoan.test.mjs >/dev/null 2>&1 || { echo "thanhtoan: THẤT BẠI" >&2; exit 1; }
 # Văn bản pháp luật: nguồn chính thống, front matter, tên tệp (thuần hàm)
 node --test test/law.test.mjs 2>&1 | grep -E "^# (tests|pass|fail)" | tr '\n' ' '; echo
 node --test test/law.test.mjs >/dev/null 2>&1 || { echo "law: THẤT BẠI" >&2; exit 1; }

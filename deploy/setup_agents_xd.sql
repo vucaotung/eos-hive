@@ -31,7 +31,7 @@ INSERT INTO _xd VALUES
   'Gom ảnh, tin nhắn, báo cáo tổ đội thành nhật ký ngày (thời tiết, nhân lực, khối lượng, vướng mắc), RFI gửi thiết kế, phiếu đo khối lượng hoàn thành, báo cáo phát sinh; mọi thứ là nháp/đề xuất chờ chỉ huy trưởng.'),
  ('qaqc-hse', 'QA/QC và an toàn AI', 'specialist', 'work', 'eos-qaqc-hse', 'hermes', 1, false, 'draft', '{xd-nguyen-tac-chung,kiem-tra-truoc-che-khuat}', 'QA/QC và an toàn',
   'Kế hoạch nghiệm thu (ITP), checklist theo hạng mục, kiểm ảnh và biên bản so checklist, mở NCR/punch list, theo dõi đóng lỗi, phân tích an toàn (JHA). Không ký biên bản nghiệm thu (người, G6).'),
- ('tai-chinh', 'Tài chính dự án AI', 'specialist', 'work', 'eos-tai-chinh', 'hermes', 1, false, 'read', '{xd-nguyen-tac-chung}', 'Tài chính – kế toán dự án',
+ ('tai-chinh', 'Tài chính dự án AI', 'specialist', 'work', 'eos-tai-chinh', 'hermes', 1, false, 'read', '{xd-nguyen-tac-chung,soat-ho-so-thanh-toan}', 'Tài chính – kế toán dự án',
   'Lịch thanh toán theo hợp đồng gắn mốc nghiệm thu, hồ sơ đề nghị thanh toán đợt, đối chiếu chi phí thực tế với dự toán, dự báo dòng tiền, quyết toán nháp. Không chi tiền, không xuất hóa đơn, không ghi bút toán (người, G7); không đề nghị thanh toán khi chưa nghiệm thu.');
 
 INSERT INTO core.users (email, name, kind)
