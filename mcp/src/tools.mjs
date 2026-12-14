@@ -733,7 +733,7 @@ function registerErpTools(tool, call) {
   }, async (a) => {
     const ctx = await check(a.task, 'read');
     const query = { ...(a.query || {}) };
-    if (['boqs', 'purchase_orders', 'requisitions', 'rfqs', 'schedules', 'change_orders', 'variations', 'documents', 'tasks', 'invoices'].includes(a.resource) && !query.project_id && ctx.erp_project_id) query.project_id = ctx.erp_project_id;
+    if (['boqs', 'boq', 'boq_structured', 'schedule', 'schedule_activities', 'purchase_orders', 'requisitions', 'rfqs', 'schedules', 'change_orders', 'variations', 'documents', 'tasks', 'invoices'].includes(a.resource) && !query.project_id && ctx.erp_project_id) query.project_id = ctx.erp_project_id;
     try { return { result: { erp_project_id: ctx.erp_project_id, data: await erp.read(a.resource, { id: a.id, query }) }, entity: { type: 'task', id: String(toId(a.task)) } }; }
     catch (e) { throw erpErr(e); }
   }, (a) => ({ task: toId(a.task), resource: a.resource, id: a.id }));

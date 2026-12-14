@@ -18,6 +18,13 @@ ERP ──webhook (X-OE-Signature HMAC)──▶ https://work.enterpriseos.bond/
 - **Hai lớp chặn độc lập với quyền của khóa** (`mcp/src/erp.mjs`): REST chỉ `GET` trên danh sách đường dẫn cho phép (id bắt buộc có chữ số, nên `/finance/payments` không bao giờ khớp `/finance/{id}`); MCP chỉ 12 công cụ đọc và 12 `propose_*` có tên. Không có đường nào để publish, duyệt, ký, trao thầu, xóa, thanh toán, bút toán.
 - **Quyền trong CSDL** (`db/67_erp.sql`, migration 0038): `company_settings.erp_enabled`; `agents.erp_access` = `none | read | draft`; phạm vi mã `erp_read`, `erp_draft` chỉ cấp cho mã agent và chỉ khi `erp_access` cho phép (trigger). Mọi lời gọi gắn một việc agent đang có thẻ chạy. Hạ `erp_access` có hiệu lực ngay.
 
+## Lưu ý ERP 20.9.0 (14/12/2026)
+
+- Phần lớn route REST (projects, boq, costs, procurement, finance, integrations…) **chỉ nhận JWT đăng nhập**, không nhận `X-API-Key` (401). Khóa REST chỉ dùng được ở vài route (inbound_capture, geo_hub, mcp).
+- Vì vậy `eos_erp_read` đọc dự án, BOQ, tiến độ, tài liệu qua công cụ **chỉ đọc** của MCP ERP (`list_projects`, `get_project_summary`, `get_boq`, `get_schedule`, `list_documents`), bằng khóa MCP. Mua sắm, tài chính, phát sinh, lệnh thay đổi chưa có công cụ MCP nên vẫn đi REST và hiện báo 401.
+- Không dùng tài khoản ERP vai trò `viewer` cho eos: vai trò này vẫn có `boq.create`, `boq.update`.
+- `search_cost_database` của MCP ERP lỗi với mọi đầu vào (`erp_chat/tools.py` dòng 980 gỡ 2 giá trị, `CostItemRepository.search` trả 3).
+
 ## Công cụ MCP (chỉ hiện với mã có `erp_*`)
 
 | Công cụ | Phạm vi | Làm gì |

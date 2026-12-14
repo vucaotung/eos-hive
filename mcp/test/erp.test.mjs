@@ -56,3 +56,12 @@ test('webhook: chuẩn hóa sự kiện ERP', () => {
   const b = normalize({ event: 'procurement.po.created', data: { po_id: 'po-12', project_id: 'prj-1' } }, 'dlv-000009');
   assert.deepEqual([b.event_key, b.erp_kind, b.erp_id, b.erp_project_id], ['dlv-000009', 'po', 'po-12', 'prj-1']);
 });
+test('đọc dự án, BOQ, tiến độ, tài liệu qua công cụ đọc của MCP ERP', () => {
+  assert.deepEqual(erp.mcpRouteFor('projects'), ['list_projects', {}]);
+  assert.deepEqual(erp.mcpRouteFor('boq_structured', 'b-12', { project_id: 'p-1' }), ['get_boq', { project_id: 'p-1', boq_id: 'b-12', limit: 500 }]);
+  assert.deepEqual(erp.mcpRouteFor('documents', undefined, { project_id: 'p-1', q: 'hợp đồng' }), ['list_documents', { project_id: 'p-1', query: 'hợp đồng', limit: 200 }]);
+  assert.throws(() => erp.mcpRouteFor('boqs', undefined, {}), /project_id/);
+  assert.throws(() => erp.mcpRouteFor('boq', '../x', { project_id: 'p-1' }), /id hợp lệ/);
+  assert.equal(erp.mcpRouteFor('invoices', undefined, {}), null, 'tài chính không có công cụ MCP: vẫn REST');
+  for (const [t] of Object.values(erp.MCP_READ_ROUTES).map((f) => f('x1', { project_id: 'p1' }))) assert.ok(erp.MCP_READ_TOOLS.has(t), t);
+});

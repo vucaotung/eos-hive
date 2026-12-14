@@ -2,6 +2,8 @@
 // Khóa chỉ nằm trong .env của MCP, như WeKnora; agent Hermes không bao giờ thấy khóa:
 //   ERP_BASE_URL   gốc ERP, ví dụ https://erp.enterpriseos.bond (không có /api/v1)
 //   ERP_API_KEY    khóa REST (X-API-Key: oe_…) CHỈ ĐỌC: tạo bằng POST /api/v1/users/me/api-keys/ với danh sách scope *.read (khóa để trống scope = toàn quyền chủ khóa, KHÔNG dùng)
+//                  LƯU Ý ERP 20.9.0: phần lớn route REST (projects, boq, costs…) chỉ nhận JWT đăng nhập, KHÔNG nhận X-API-Key (401).
+//                  Vì vậy dự án, BOQ, tiến độ, tài liệu được đọc qua công cụ CHỈ ĐỌC của MCP ERP (MCP_READ_ROUTES); REST chỉ còn cho tài nguyên MCP không có.
 //   ERP_MCP_TOKEN  khóa MCP của ERP (/api/v1/mcp/tokens, can_propose = true) cho công cụ propose_* (đề xuất chờ người bấm Apply trong ERP)
 // Hai lớp chặn, độc lập với quyền của khóa:
 //   1. REST: chỉ GET, chỉ đường dẫn trong READ_ROUTES (danh sách CHO PHÉP), không bao giờ có từ khóa nguy hiểm (BLOCK_WORDS).
@@ -109,8 +111,32 @@ const errMsg = (res) => {
   return `ERP ${res.status}: ${String(m || res.text || '').slice(0, 200)}`;
 };
 
-// GET một tài nguyên được phép
+// Tài nguyên đọc qua công cụ chỉ đọc của MCP ERP (REST của ERP 20.9.0 không nhận khóa). Trả [tên công cụ, đối số] hoặc null.
+const pid = (q) => { const v = q?.project_id; if (!v || !new RegExp(`^${ID}$`).test(String(v))) throw new ErpError('Cần project_id (dự án ERP; gắn dự án bằng eos_erp_link để tự điền)', 400); return String(v); };
+const lim = (q, max) => Math.min(Math.max(Number(q?.limit) || 500, 1), max);
+export const MCP_READ_ROUTES = {
+  projects: () => ['list_projects', {}],
+  project: (id) => ['get_project_summary', { project_id: id }],
+  boqs: (_, q) => ['get_boq', { project_id: pid(q), limit: 1 }],
+  boq: (id, q) => ['get_boq', { project_id: pid(q), boq_id: id, limit: lim(q, 2000) }],
+  boq_structured: (id, q) => ['get_boq', { project_id: pid(q), boq_id: id, limit: lim(q, 2000) }],
+  schedules: (_, q) => ['get_schedule', { project_id: pid(q), limit: lim(q, 2000) }],
+  schedule: (id, q) => ['get_schedule', { project_id: pid(q), schedule_id: id, limit: lim(q, 2000) }],
+  schedule_activities: (id, q) => ['get_schedule', { project_id: pid(q), schedule_id: id, limit: lim(q, 2000) }],
+  documents: (_, q) => ['list_documents', { project_id: pid(q), ...(q.q ? { query: String(q.q).slice(0, 200) } : {}), ...(q.category ? { category: String(q.category).slice(0, 60) } : {}), limit: lim(q, 200) }],
+};
+export function mcpRouteFor(resource, id, query = {}) {
+  const f = MCP_READ_ROUTES[resource];
+  if (!f) return null;
+  if (NEEDS_ID.has(resource) && !new RegExp(`^${ID}$`).test(String(id ?? ''))) throw new ErpError(`Tài nguyên ${resource} cần id hợp lệ`, 400);
+  return f(id, query);
+}
+
+// Đọc một tài nguyên được phép: qua MCP nếu có công cụ tương ứng, không thì GET REST
 export async function read(resource, { id, query } = {}) {
+  cleanQuery(query);   // kiểm khóa/giá trị tham số cho cả hai đường
+  const viaMcp = mcpConfigured() ? mcpRouteFor(resource, id, query || {}) : null;
+  if (viaMcp) return mcpCall(viaMcp[0], viaMcp[1], 'read');
   if (!configured()) throw new ErpError('Máy chủ MCP chưa cấu hình ERP (ERP_BASE_URL, ERP_API_KEY)', 503);
   const path = pathFor(resource, id);
   assertReadable('GET', path);

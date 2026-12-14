@@ -102,6 +102,7 @@ erpSrv0.post('/api/v1/mcp/', express.json(), (req, res) => {
   if (method === 'notifications/initialized') return res.status(202).end();
   erpCalls.push(['TOOL', params.name, params.arguments]);
   if (params.name === 'list_projects') return res.type('text/event-stream').send(`event: message\ndata: ${JSON.stringify({ jsonrpc: '2.0', id, result: { content: [{ type: 'text', text: JSON.stringify([{ id: 'prj-1' }]) }] } })}\n\n`);
+  if (params.name === 'get_boq') return res.json({ jsonrpc: '2.0', id, result: { structuredContent: { project_id: params.arguments.project_id, boqs: [{ id: 'boq-7', name: 'BOQ chính', status: 'draft' }] }, content: [{ type: 'text', text: 'ok' }] } });
   if (params.name.startsWith('propose_')) {
     if (erpFailPropose) return res.json({ jsonrpc: '2.0', id, result: { isError: true, content: [{ type: 'text', text: 'BOQ không tồn tại' }] } });
     return res.json({ jsonrpc: '2.0', id, result: { content: [{ type: 'text', text: JSON.stringify({ action_id: 'prop-1', status: 'pending' }) }] } });
@@ -822,6 +823,7 @@ try {
     assert.deepEqual(l0.links, []);
     const pr = json(await er.callTool({ name: 'eos_erp_read', arguments: { task: 505, resource: 'projects' } }));
     assert.equal(pr.data[0].id, 'prj-1');
+    assert.ok(!erpCalls.some((c) => c[0] === 'GET' && c[1] === '/api/v1/projects/'), 'danh sách dự án đọc qua MCP list_projects');
     const bad = await er.callTool({ name: 'eos_erp_read', arguments: { task: 505, resource: 'project', id: '../users' } });
     assert.equal(bad.isError, true);
     const badq = await er.callTool({ name: 'eos_erp_read', arguments: { task: 505, resource: 'projects', query: { delete_all: 'true' } } });
@@ -840,7 +842,8 @@ try {
     assert.equal(lk.created, true);
     json(await er.callTool({ name: 'eos_erp_link', arguments: { task: 505, erp_kind: 'boq', erp_id: 'boq-7' } }));
     const bq = json(await er.callTool({ name: 'eos_erp_read', arguments: { task: 505, resource: 'boqs' } }));
-    assert.equal(bq.erp_project_id, 'prj-1'); assert.equal(bq.data[0].project_id, 'prj-1', 'tự lọc theo dự án ERP đã gắn');
+    assert.equal(bq.erp_project_id, 'prj-1'); assert.equal(bq.data.project_id, 'prj-1', 'tự lọc theo dự án ERP đã gắn'); assert.equal(bq.data.boqs[0].id, 'boq-7');
+    assert.ok(erpCalls.some((c) => c[0] === 'TOOL' && c[1] === 'get_boq' && c[2].project_id === 'prj-1'), 'BOQ đọc qua MCP get_boq (REST ERP 20.9 không nhận khóa)');
     const args = { boq_id: 'boq-7', description: 'Bê tông lót móng M150', unit: 'm3', quantity: 12.5, confidence: 0.8 };
     const p1 = json(await er.callTool({ name: 'eos_erp_propose', arguments: { task: 505, tool: 'propose_add_boq_position', arguments: args, summary: 'Thêm dòng bê tông lót móng' } }));
     assert.equal(p1.erp_ref, 'prop-1'); assert.equal(p1.state, 'proposed');
