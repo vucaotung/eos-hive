@@ -74,7 +74,7 @@
     },
     {
       "resource_key": "name:vữa",
-      "unit_price": "550000",
+      "unit_price": "1186564",
       "currency": "VND",
       "resource_name": "Vữa",
       "resource_type": "material",
@@ -623,6 +623,14 @@
       "resource_name": "Nước",
       "resource_type": "material",
       "unit": "lít"
+    },
+    {
+      "resource_key": "name:nước (m3)",
+      "unit_price": "12000",
+      "currency": "VND",
+      "resource_name": "Nước (m3)",
+      "resource_type": "material",
+      "unit": "m3"
     },
     {
       "resource_key": "name:đinh các loại",
