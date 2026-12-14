@@ -305,3 +305,15 @@ REVOKE ALL ON FUNCTION agent._erp_ctx(bigint, text), agent._erp_links_json(work.
 GRANT EXECUTE ON FUNCTION agent.mcp_erp_check(bigint, text), agent.mcp_erp_links(bigint), agent.mcp_erp_link(bigint, jsonb),
   agent.mcp_erp_draft_begin(bigint, text, text, text), agent.mcp_erp_draft_finish(bigint, text, text, text), agent.erp_event_ingest(uuid, jsonb) TO mcp_svc;
 GRANT EXECUTE ON FUNCTION agent.app_erp_settings(jsonb) TO web_svc;
+
+-- ---------- Mức tự chủ cho hành động ERP (migration 0039): agent chỉ đọc và đề xuất; mọi cam kết tiền, hợp đồng, nghiệm thu là L3 (chỉ người, cổng G4–G7) ----------
+INSERT INTO agent.action_levels (action, level, name, note) VALUES
+ ('erp.read',             0, 'Đọc dữ liệu ERP (dự án, BOQ, giá, mua sắm, tiến độ)', 'eos_erp_read, eos_erp_costdb, eos_erp_mcp_read'),
+ ('erp.propose',          1, 'Gửi đề xuất propose_* vào ERP', 'chỉ có hiệu lực khi người bấm Apply trong ERP'),
+ ('erp.estimate.publish', 3, 'Phát hành, khóa dự toán; chốt giá báo khách', 'chỉ người (G4: BOQ Cường, giá Tùng)'),
+ ('erp.tender.send',      3, 'Gửi hồ sơ mời thầu, mời báo giá ra ngoài', 'chỉ người (G5)'),
+ ('erp.tender.award',     3, 'Chọn thầu, trao thầu, ký hợp đồng', 'chỉ người (G5)'),
+ ('erp.po.place',         3, 'Xác nhận đơn đặt hàng với nhà cung cấp', 'chỉ người (G5)'),
+ ('erp.acceptance.sign',  3, 'Ký biên bản nghiệm thu', 'chỉ người có chứng chỉ (G6)'),
+ ('erp.payment.record',   3, 'Chi tiền, ghi nhận thanh toán, xuất hóa đơn, bút toán', 'chỉ người (G7); không thanh toán trước nghiệm thu')
+ON CONFLICT (action) DO NOTHING;

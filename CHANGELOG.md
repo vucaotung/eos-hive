@@ -9,6 +9,9 @@ Bước 4 kế hoạch "Công ty xây dựng quản lý do AI": agent đọc ERP
 - MCP (`mcp/src/erp.mjs`, `tools.mjs`): `eos_erp_links`, `eos_erp_read`, `eos_erp_costdb` (REST `/costs/?region=VN_TT38_2026`, thay `search_cost_database` lỗi ở ERP 20.9.0), `eos_erp_mcp_read`, `eos_erp_link`, `eos_erp_propose`. Chỉ hiện với mã có `erp_*`. REST chỉ GET trên danh sách cho phép; MCP chỉ công cụ có tên; không có đường publish/duyệt/xóa/thanh toán.
 - Webhook (`mcp/src/erpwebhook.mjs`): `POST /erp/webhook`, chữ ký `X-OE-Signature` (t=,v1= HMAC-SHA256) của ERP, lệch giờ ≤ 300 giây, chống trùng theo `event_id`.
 - `deploy/setup_erp.sql`, `deploy/eos-mcp.env.example` (ERP_*), `deploy/Caddyfile.mcp.snippet` (`/erp/webhook`), hướng dẫn agent (`eos_guide agent`).
+- Mức hành động (migration 0039, `db/67_erp.sql`): `erp.read` L0, `erp.propose` L1; công bố dự toán, gửi/trao thầu, đặt mua, ký nghiệm thu, ghi thanh toán là L3 (người làm trong ERP).
+- Agent công ty xây dựng (`deploy/setup_agents_xd.sql`, chạy với `-v company=… -v owner_email=…`): khai 11 agent của kế hoạch (ceo, tk-kien-truc, tk-ket-cau-mep, tham-tra-qc, do-boc, du-toan, dau-thau-mua-sam, ke-hoach-tien-do, chi-huy-ct, qaqc-hse, tai-chinh), tạo ở trạng thái **tắt**, `erp_access` theo vai trò; chạy lại không trùng. Agent thiết kế và đo bóc chạy trên Z2 (executor runner), còn lại chạy Hermes.
+- Skill Hermes `du-toan-erp` 1.0.0: khối lượng đã duyệt → đơn giá `eos_erp_costdb` (VN_TT38_2026) → đề xuất BOQ `propose_*` → báo cáo, "cần báo giá" khi thiếu giá; Cường duyệt BOQ, Tùng duyệt giá chào khách.
 - Kiểm thử: `db/test_erp.sql`, `mcp/test/erp.test.mjs`, `mcp/test/e2e.mjs` (ERP giả lập: REST chỉ GET, propose không trùng, webhook ký/quá hạn/trùng). Số bảng chuẩn 125.
 
 ## 0.6.4 — Nạp văn bản dài hơn 200.000 ký tự vào WeKnora (khởi động lại eos-mcp, cài lại skill; không migration)

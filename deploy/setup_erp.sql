@@ -7,7 +7,8 @@
 UPDATE agent.company_settings SET erp_enabled = true WHERE company_id = :'company'::uuid;
 UPDATE agent.agents g SET erp_access = v.acc
   FROM (VALUES ('ks-kinh-te-xd', 'draft'), ('du-toan', 'draft'), ('do-boc', 'draft'), ('dau-thau-mua-sam', 'draft'), ('ke-hoach-tien-do', 'draft'),
-               ('dieu-phoi', 'read'), ('ceo', 'read'), ('tai-chinh', 'read'), ('chi-huy-ct', 'read'), ('qaqc-hse', 'read'), ('tham-tra-qc', 'read')) v(code, acc)
+               ('chi-huy-ct', 'draft'), ('qaqc-hse', 'draft'),
+               ('dieu-phoi', 'read'), ('ceo', 'read'), ('tai-chinh', 'read'), ('tham-tra-qc', 'read')) v(code, acc)
  WHERE g.code = v.code AND g.erp_access IS DISTINCT FROM v.acc
    AND EXISTS (SELECT 1 FROM agent.company_agents ca WHERE ca.agent_id = g.id AND ca.company_id = :'company'::uuid);
 SELECT g.code, g.erp_access, g.active FROM agent.agents g JOIN agent.company_agents ca ON ca.agent_id = g.id AND ca.company_id = :'company'::uuid

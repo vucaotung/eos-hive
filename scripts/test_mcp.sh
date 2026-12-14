@@ -70,3 +70,9 @@ O3=$(RUN h1 h2 phap-che team_test 30); echo "$O3" | grep -q "law_ingest" || { ec
 O4=$(RUN h1 h2 van-thu team_test 30); echo "$O4" | grep -q "law_ingest" && { echo "van-thu không được có law_ingest" >&2; exit 1; }
 echo "issue_agent_token phap-che (law_ingest): ĐẠT"
 rm -rf "$TMPH"
+# deploy/setup_agents_xd.sql: 11 agent công ty xây dựng, mới tạo đều TẮT, chạy lại không bật/tắt lại, không trùng; quyền ERP theo bảng
+PX="psql $EOS_TEST_DSN -X -q -At -v ON_ERROR_STOP=1 -v company=33333333-3333-3333-3333-333333333333 -v owner_email=admin@demo.vn"
+$PX -f "$ROOT/deploy/setup_agents_xd.sql" >/dev/null && $PX -f "$ROOT/deploy/setup_agents_xd.sql" >/dev/null
+XD=$(psql "$EOS_TEST_DSN" -X -q -At -c "select count(*)||'|'||count(*) filter (where not g.active and not ca.enabled and g.code <> 'du-toan')||'|'||count(*) filter (where g.executor='runner')||'|'||count(*) filter (where g.erp_access='draft')||'|'||count(*) filter (where ca.title is not null and ca.owner_user_id is not null) from agent.agents g join agent.company_agents ca on ca.agent_id=g.id and ca.company_id='33333333-3333-3333-3333-333333333333' where g.code in ('ceo','tk-kien-truc','tk-ket-cau-mep','tham-tra-qc','do-boc','du-toan','dau-thau-mua-sam','ke-hoach-tien-do','chi-huy-ct','qaqc-hse','tai-chinh')")
+[ "$XD" = "11|10|3|6|11" ] || { echo "setup_agents_xd sai (cần 11 agent, 10 mới tạo tắt, 3 chạy Z2, 6 quyền ERP draft, đủ chức danh + người phụ trách): $XD" >&2; exit 1; }
+echo "setup_agents_xd (11 agent công ty xây dựng, tạo tắt): ĐẠT"

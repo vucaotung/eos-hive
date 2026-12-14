@@ -48,6 +48,13 @@ ERP 20.9 **không phát sự kiện khi đề xuất bị Apply/Reject** (Apply 
 6. **Đăng ký webhook trong ERP**: `POST /api/v1/integrations/webhooks/` `{name: "eos-hive", url: "https://work.enterpriseos.bond/erp/webhook", events: [...], secret: <ERP_WEBHOOK_SECRET>}`. Bắt đầu với nhóm `boq.*`, `procurement.*`, `schedule.*`, `changeorders.*`, `variations.*`, `finance.invoice.*` (danh sách tên ở `GET /integrations/webhooks/events/`), không dùng `*` để tránh ồn.
 7. **Kiểm thử khói**: agent `ks-kinh-te-xd` trên một việc của dự án Đại Bái: `eos_erp_read projects` → `eos_erp_link project` → `eos_erp_costdb "bê tông lót móng"` → `eos_erp_propose propose_create_task` (dự án thử) → người bấm Apply trong ERP → bình luận `system:erp` xuất hiện trên việc.
 
+## Agent công ty xây dựng (bước 6 kế hoạch)
+
+1. Áp `db/migrations/0039_erp_action_levels.sql` (mức L0/L1/L3 cho thao tác ERP).
+2. `psql -v company=<uuid> -v owner_email=<email> -f deploy/setup_agents_xd.sql`: khai 11 agent, **tắt**, có `erp_access`. Chạy `deploy/setup_erp.sql` sau đó để đồng bộ quyền.
+3. Ưu tiên **du-toan** (Hermes, profile `eos-du-toan`, skill `du-toan-erp`) và **do-boc** (runner trên Z2, dùng các skill đo bóc của Claude Code: `doc-ban-ve`, `do-boc-loi`, `kiem-va-giao`). Tạo profile Hermes trên vps173 và khởi động lại gateway cần chủ sở hữu đồng ý (docs/03). Cấp mã bằng `scripts/issue_agent_token.sh`, rồi bật agent trong `company_agents`.
+4. Chỉ bật du-toan khi đã có khóa REST và khóa MCP của ERP trong `.env` (mục trên); không có khóa thì `eos_erp_*` báo "chưa cấu hình".
+
 ## Việc còn lại phía ERP (không thuộc repo)
 
 - Vai trò `ai-agent-draft` trong ERP: hiện khóa REST/MCP tạo dưới tài khoản quản trị nhưng giới hạn bằng scope; khi có người dùng ERP riêng cho AI thì tạo lại khóa dưới người dùng đó.
