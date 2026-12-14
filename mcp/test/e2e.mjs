@@ -87,6 +87,32 @@ wk.post('/api/v1/knowledge-bases/:id/knowledge/manual', (req, res) => { wkCalls.
 const wkSrv = await new Promise((ok) => { const s = wk.listen(0, '127.0.0.1', () => ok(s)); });
 Object.assign(process.env, { WEKNORA_BASE_URL: `http://127.0.0.1:${wkSrv.address().port}/api/v1`, WEKNORA_API_KEY: 'wk-test-key' });
 
+
+// ---------- ERP giả lập (OpenConstructionERP 20.9): REST X-API-Key, MCP Bearer; ghi lại mọi yêu cầu ----------
+const erpCalls = []; let erpFailPropose = false;
+const erpSrv0 = express();
+erpSrv0.use((req, res, next) => { erpCalls.push([req.method, req.path, req.query]); next(); });
+erpSrv0.get('/api/v1/projects/', (req, res) => (req.get('x-api-key') === 'oe_test' ? res.json([{ id: 'prj-1', name: 'Đại Bái' }]) : res.status(401).json({ detail: 'bad key' })));
+erpSrv0.get('/api/v1/costs/', (req, res) => (req.get('x-api-key') === 'oe_test' ? res.json({ items: [{ code: 'AF.11111', name: 'Bê tông lót móng', unit: 'm3', rate: '1250000', region: req.query.region }], total: 1 }) : res.status(401).end()));
+erpSrv0.get('/api/v1/boq/boqs/', (req, res) => res.json([{ id: 'boq-7', project_id: req.query.project_id }]));
+erpSrv0.post('/api/v1/mcp/', express.json(), (req, res) => {
+  if (req.get('authorization') !== 'Bearer mcp_test') return res.status(401).json({ detail: 'bad token' });
+  const { method, id, params } = req.body;
+  if (method === 'initialize') return res.set('Mcp-Session-Id', 'sess-1').json({ jsonrpc: '2.0', id, result: { protocolVersion: '2025-03-26', capabilities: { tools: {} }, serverInfo: { name: 'oe', version: '20.9.0' } } });
+  if (method === 'notifications/initialized') return res.status(202).end();
+  erpCalls.push(['TOOL', params.name, params.arguments]);
+  if (params.name === 'list_projects') return res.type('text/event-stream').send(`event: message\ndata: ${JSON.stringify({ jsonrpc: '2.0', id, result: { content: [{ type: 'text', text: JSON.stringify([{ id: 'prj-1' }]) }] } })}\n\n`);
+  if (params.name.startsWith('propose_')) {
+    if (erpFailPropose) return res.json({ jsonrpc: '2.0', id, result: { isError: true, content: [{ type: 'text', text: 'BOQ không tồn tại' }] } });
+    return res.json({ jsonrpc: '2.0', id, result: { content: [{ type: 'text', text: JSON.stringify({ action_id: 'prop-1', status: 'pending' }) }] } });
+  }
+  res.json({ jsonrpc: '2.0', id, error: { code: -32601, message: 'không có công cụ' } });
+});
+erpSrv0.use((req, res) => res.status(404).json({ detail: 'not found' }));
+const erpSrv = await new Promise((ok) => { const s = erpSrv0.listen(0, '127.0.0.1', () => ok(s)); });
+Object.assign(process.env, { ERP_BASE_URL: `http://127.0.0.1:${erpSrv.address().port}`, ERP_API_KEY: 'oe_test', ERP_MCP_TOKEN: 'mcp_test',
+  ERP_WEBHOOK_SECRET: 'whsec-test-0123456789abcdefghijklmnop', ERP_COMPANY_ID: '33333333-3333-3333-3333-333333333333' });
+
 // ---------- Máy chủ MCP ----------
 const { buildApp } = await import('../src/server.mjs');
 const { close } = await import('../src/db.mjs');
@@ -772,9 +798,100 @@ try {
     await sql("UPDATE core.users SET drive_state = 'ok', drive_folder_id = 'FOLDER_MINH' WHERE id = 'cccccccc-0000-0000-0000-000000000001'");
     await full.close();
   });
+
+  await step('ERP: chỉ agent có quyền ERP, đúng việc đang chạy; đọc REST, tra giá vùng VN_TT38_2026, công cụ đọc của ERP', async () => {
+    const er = await connect(process.env.TOKEN_ERP);
+    const denied = await vt.callTool({ name: 'eos_erp_links', arguments: { task: 504 } });
+    assert.equal(denied.isError, true, 'agent không có quyền ERP không thấy công cụ ERP');
+    assert.ok(!(await vt.listTools()).tools.some((t) => t.name.startsWith('eos_erp_')));
+    assert.equal((await er.listTools()).tools.filter((t) => t.name.startsWith('eos_erp_')).length, 6);
+    assert.ok((await er.listTools()).tools.some((t) => t.name === 'eos_soat_thanh_toan'));
+    assert.ok(!(await vt.listTools()).tools.some((t) => t.name === 'eos_soat_thanh_toan'));
+    const st = json(await er.callTool({ name: 'eos_soat_thanh_toan', arguments: { task: 505,
+      hop_dong: { ty_le_thu_hoi_tam_ung: 0.2, ty_le_giu_lai_bao_hanh: 0.05, nguon_thu_hoi: 'HĐ điều 5', nguon_giu_lai: 'HĐ điều 6' },
+      dot: { so_dot: 1, ty_le_thu_hoi_de_nghi: 0.2, ty_le_giu_lai_de_nghi: 0.05, ngay_nghiem_thu: '2026-12-01', ngay_thi_cong_nhat_ky: '2026-11-28',
+        hang_muc: [{ ten: 'Bê tông móng', don_vi: 'm3', khoi_luong_de_nghi: 10, khoi_luong_nghiem_thu: 10, khoi_luong_thiet_ke: 10, don_gia_de_nghi: 2000000, don_gia_hop_dong: 2000000, nguon: 'BBNT 01' }] } } }));
+    assert.equal(st.tong.de_xuat_theo_hop_dong, 15000000);
+    assert.match(st.markdown, /BẢN NHÁP/);
+    const st2 = await er.callTool({ name: 'eos_soat_thanh_toan', arguments: { task: 503, hop_dong: { ty_le_thu_hoi_tam_ung: 0.2, ty_le_giu_lai_bao_hanh: 0.05, nguon_thu_hoi: 'xx', nguon_giu_lai: 'xx' },
+      dot: { so_dot: 1, ty_le_thu_hoi_de_nghi: 0.2, ty_le_giu_lai_de_nghi: 0.05, hang_muc: [{ ten: 'a', don_vi: 'm3', khoi_luong_de_nghi: 1, don_gia_de_nghi: 1, nguon: 'xx' }] } } });
+    assert.ok(st2.isError);
+    const other = await er.callTool({ name: 'eos_erp_read', arguments: { task: 503, resource: 'projects' } });
+    assert.equal(other.isError, true, 'việc không phải của du-toan');
+    const l0 = json(await er.callTool({ name: 'eos_erp_links', arguments: { task: 'T-505' } }));
+    assert.deepEqual(l0.links, []);
+    const pr = json(await er.callTool({ name: 'eos_erp_read', arguments: { task: 505, resource: 'projects' } }));
+    assert.equal(pr.data[0].id, 'prj-1');
+    const bad = await er.callTool({ name: 'eos_erp_read', arguments: { task: 505, resource: 'project', id: '../users' } });
+    assert.equal(bad.isError, true);
+    const badq = await er.callTool({ name: 'eos_erp_read', arguments: { task: 505, resource: 'projects', query: { delete_all: 'true' } } });
+    assert.equal(badq.isError, true); assert.match(text(badq), /không được phép/);
+    const cost = json(await er.callTool({ name: 'eos_erp_costdb', arguments: { task: 505, q: 'bê tông lót' } }));
+    assert.equal(cost.region, 'VN_TT38_2026'); assert.equal(cost.data.items[0].region, 'VN_TT38_2026');
+    const lp = json(await er.callTool({ name: 'eos_erp_mcp_read', arguments: { task: 505, tool: 'list_projects' } }));
+    assert.equal(lp[0].id, 'prj-1', 'đọc được phản hồi SSE');
+    const sneaky = await er.callTool({ name: 'eos_erp_mcp_read', arguments: { task: 505, tool: 'propose_create_task' } });
+    assert.equal(sneaky.isError, true, 'propose_* không gọi qua công cụ đọc');
+    await er.close();
+  });
+  await step('ERP: gắn dự án, đề xuất propose_* (không gửi trùng, lỗi ERP ghi failed), không bao giờ ghi REST', async () => {
+    const er = await connect(process.env.TOKEN_ERP);
+    const lk = json(await er.callTool({ name: 'eos_erp_link', arguments: { task: 505, erp_kind: 'project', erp_id: 'prj-1', title: 'Đại Bái' } }));
+    assert.equal(lk.created, true);
+    json(await er.callTool({ name: 'eos_erp_link', arguments: { task: 505, erp_kind: 'boq', erp_id: 'boq-7' } }));
+    const bq = json(await er.callTool({ name: 'eos_erp_read', arguments: { task: 505, resource: 'boqs' } }));
+    assert.equal(bq.erp_project_id, 'prj-1'); assert.equal(bq.data[0].project_id, 'prj-1', 'tự lọc theo dự án ERP đã gắn');
+    const args = { boq_id: 'boq-7', description: 'Bê tông lót móng M150', unit: 'm3', quantity: 12.5, confidence: 0.8 };
+    const p1 = json(await er.callTool({ name: 'eos_erp_propose', arguments: { task: 505, tool: 'propose_add_boq_position', arguments: args, summary: 'Thêm dòng bê tông lót móng' } }));
+    assert.equal(p1.erp_ref, 'prop-1'); assert.equal(p1.state, 'proposed');
+    const sent = erpCalls.filter((c) => c[0] === 'TOOL' && c[1] === 'propose_add_boq_position');
+    assert.equal(sent.length, 1); assert.equal(sent[0][2].project_id, 'prj-1'); assert.equal(sent[0][2].rationale, 'Thêm dòng bê tông lót móng');
+    const noconf = await er.callTool({ name: 'eos_erp_propose', arguments: { task: 505, tool: 'propose_create_task', arguments: { title: 'x' }, summary: 'Thiếu độ tin cậy' } });
+    assert.equal(noconf.isError, true); assert.match(text(noconf), /confidence/);
+    const p2 = json(await er.callTool({ name: 'eos_erp_propose', arguments: { task: 505, tool: 'propose_add_boq_position', arguments: { confidence: 0.8, quantity: 12.5, unit: 'm3', description: 'Bê tông lót móng M150', boq_id: 'boq-7' }, summary: 'Thêm dòng bê tông lót móng' } }));
+    assert.equal(p2.duplicate, true, 'cùng nội dung (khác thứ tự khóa) không gửi lại');
+    assert.equal(erpCalls.filter((c) => c[0] === 'TOOL' && c[1] === 'propose_add_boq_position').length, 1);
+    erpFailPropose = true;
+    const pf = await er.callTool({ name: 'eos_erp_propose', arguments: { task: 505, tool: 'propose_update_boq_position', arguments: { position_id: 'x1', quantity: 3, confidence: 0.6 }, summary: 'Sửa khối lượng' } });
+    erpFailPropose = false;
+    assert.equal(pf.isError, true); assert.match(text(pf), /BOQ không tồn tại/);
+    assert.equal((await sql("SELECT state FROM agent.erp_drafts WHERE tool = 'propose_update_boq_position'"))[0].state, 'failed');
+    const pay = await er.callTool({ name: 'eos_erp_propose', arguments: { task: 505, tool: 'propose_payment', arguments: {}, summary: 'Thanh toán đợt 1' } });
+    assert.equal(pay.isError, true, 'không có công cụ thanh toán');
+    assert.equal((await sql("SELECT count(*)::int n FROM work.comments WHERE task_id = 505 AND body LIKE 'Đã gửi đề xuất ERP%'"))[0].n, 1);
+    const ro = await vt.callTool({ name: 'eos_erp_propose', arguments: { task: 504, tool: 'propose_create_task', arguments: {}, summary: 'không được' } });
+    assert.equal(ro.isError, true);
+    const rest = erpCalls.filter((c) => c[0] !== 'TOOL' && c[1] !== '/api/v1/mcp/');
+    assert.ok(rest.length > 0 && rest.every((c) => c[0] === 'GET'), 'REST chỉ GET: ' + JSON.stringify(rest.filter((c) => c[0] !== 'GET')));
+    await er.close();
+  });
+  await step('ERP webhook: chữ ký HMAC X-OE-Signature, chống phát lại và trùng, báo vào việc đã gắn, Apply cập nhật đề xuất', async () => {
+    const { header } = await import('../src/erpwebhook.mjs');
+    const hook = new URL('/erp/webhook', url);
+    const post = (obj, { sig, ts = Math.floor(Date.now() / 1000), secret = process.env.ERP_WEBHOOK_SECRET, delivery = 'dlv-1' } = {}) => {
+      const raw = JSON.stringify(obj);
+      return fetch(hook, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-OE-Event': obj.event, 'X-OE-Delivery': delivery, 'X-OE-Signature': sig ?? header(secret, ts, raw) }, body: raw });
+    };
+    const ev = { event: 'boq.position.updated', event_id: 'evt-boq-0001', timestamp: new Date().toISOString(), source_module: 'boq', data: { id: 'pos-9', boq_id: 'boq-7', project_id: 'prj-1', description: 'Bê tông lót' } };
+    assert.equal((await post(ev, { sig: '' })).status, 401, 'thiếu chữ ký');
+    assert.equal((await post(ev, { secret: 'sai-bi-mat-0123456789abcdefghij' })).status, 401, 'sai bí mật');
+    assert.equal((await post(ev, { ts: Math.floor(Date.now() / 1000) - 3600 })).status, 401, 'chữ ký quá hạn');
+    const r1 = await post(ev); assert.equal(r1.status, 200); const j1 = await r1.json();
+    assert.equal(j1.duplicate, false); assert.equal(j1.tasks, 1);
+    const r2 = await (await post(ev)).json(); assert.equal(r2.duplicate, true, 'ERP gửi lại: bỏ qua');
+    assert.equal((await sql("SELECT count(*)::int n FROM work.comments WHERE task_id = 505 AND actor = 'system:erp'"))[0].n, 1);
+    const ap = await (await post({ event: 'mcp.proposal.applied', event_id: 'evt-prop-0001', source_module: 'mcp', data: { id: 'prop-1' } })).json();
+    assert.equal(ap.duplicate, false);
+    assert.equal((await sql("SELECT state FROM agent.erp_drafts WHERE erp_ref = 'prop-1'"))[0].state, 'applied');
+    const nojson = await fetch(hook, { method: 'POST', headers: { 'X-OE-Signature': header(process.env.ERP_WEBHOOK_SECRET, Math.floor(Date.now() / 1000), 'abc') }, body: 'abc' });
+    assert.equal(nojson.status, 400);
+    const saved = process.env.ERP_WEBHOOK_SECRET; delete process.env.ERP_WEBHOOK_SECRET;
+    assert.equal((await post(ev, { secret: saved })).status, 503, 'chưa cấu hình bí mật thì không nhận');
+    process.env.ERP_WEBHOOK_SECRET = saved;
+  });
   await dp.close(); await vt.close(); await rn.close(); await adm.end();
 
   console.log(`MCP e2e: ${passed} bước đạt`);
 } finally {
-  srv.close(); driveSrv.close(); wkSrv.close(); await close();
+  srv.close(); driveSrv.close(); wkSrv.close(); erpSrv.close(); await close();
 }

@@ -14,5 +14,5 @@ git archive --format=tar HEAD "$SRC" | tar -x -O --wildcards "$SRC/SKILL.md" | h
 git archive --format=tar HEAD "$SRC" | ssh -o BatchMode=yes "$HOST" "set -e; T=\$(mktemp -d); tar -x -C \"\$T\"; D=$DEST
   test -d \$(dirname \"\$D\") || mkdir -p \$(dirname \"\$D\")
   B=~/.hermes/profiles/$PROFILE/skill-backups; mkdir -p \"\$B\"; [ -e \"\$D\" ] && mv \"\$D\" \"\$B/$SKILL.\$(date +%F-%H%M%S)\"
-  cp -a \"\$T/$SRC\" \"\$D\"; rm -rf \"\$T\"; ls \"\$D\"; ls \"\$D/references\""
+  cp -a \"\$T/$SRC\" \"\$D\"; rm -rf \"\$T\"; ls \"\$D\"; ls \"\$D/references\" 2>/dev/null || true"
 echo "Đã cài $SKILL vào $HOST:$DEST ($(git rev-parse --short HEAD))"

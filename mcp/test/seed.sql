@@ -86,3 +86,17 @@ INSERT INTO agent.agents (id, user_id, code, name, kind, module, hermes_profile,
 INSERT INTO agent.company_agents (company_id, agent_id) VALUES ('33333333-3333-3333-3333-333333333333','a2222222-0000-0000-0000-000000000006');
 UPDATE agent.company_settings SET law_md_folder_id = 'LAWFOLDER0001' WHERE company_id = '33333333-3333-3333-3333-333333333333';
 SELECT 'TOKEN_LAW=' || agent.mcp_token_issue_agent('phap-che', 30);
+-- agent dự toán: quyền ERP "draft" (erp_read + erp_draft); việc 505 thuộc dự án DB01 đang có thẻ chạy; công ty bật ERP. van-thu không có quyền ERP.
+INSERT INTO core.users (id, email, name, kind) VALUES ('cccccccc-0000-0000-0000-0000000000a7','dt@agent','Dự toán AI','agent');
+INSERT INTO agent.agents (id, user_id, code, name, kind, module, hermes_profile, erp_access) VALUES
+ ('a2222222-0000-0000-0000-000000000007','cccccccc-0000-0000-0000-0000000000a7','du-toan','Dự toán AI','specialist','work','eos-du-toan','draft');
+INSERT INTO agent.company_agents (company_id, agent_id) VALUES ('33333333-3333-3333-3333-333333333333','a2222222-0000-0000-0000-000000000007');
+UPDATE agent.company_settings SET erp_enabled = true WHERE company_id = '33333333-3333-3333-3333-333333333333';
+INSERT INTO core.projects (id, company_id, code, slug, name) VALUES ('eeeeeeee-0000-0000-0000-000000000001','33333333-3333-3333-3333-333333333333','DB01','dai-bai','Biệt thự Đại Bái');
+INSERT INTO work.tasks (id, company_id, project_id, title, assignee_id, agent_id, created_by, due_date)
+OVERRIDING SYSTEM VALUE VALUES (505,'33333333-3333-3333-3333-333333333333','eeeeeeee-0000-0000-0000-000000000001','Lập dự toán phần móng',
+  'cccccccc-0000-0000-0000-0000000000ad','a2222222-0000-0000-0000-000000000007','cccccccc-0000-0000-0000-0000000000ad','2030-01-10');
+SELECT agent.outbox_ack((SELECT id FROM agent.outbox WHERE task_id = 505), 't_erp1');
+SELECT agent.ingest_event('eos-demo','t_erp1','claimed','eos-demo:t_erp1:1');
+SELECT set_config('request.jwt.claims','{"sub":"cccccccc-0000-0000-0000-0000000000ad"}', false) \g /dev/null
+SELECT 'TOKEN_ERP=' || agent.mcp_token_issue_agent('du-toan', 30);

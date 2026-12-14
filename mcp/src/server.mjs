@@ -5,6 +5,7 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import { verifyToken } from './db.mjs';
 import { registerTools } from './tools.mjs';
+import { webhookRouter } from './erpwebhook.mjs';
 
 const PORT = Number(process.env.PORT || 8790);
 const RATE = Number(process.env.MCP_RATE_PER_MIN || 120);
@@ -55,6 +56,7 @@ export function buildApp(opts = {}) {
   const app = express();
   app.disable('x-powered-by');
   app.set('trust proxy', 'loopback');   // Caddy ở phía trước
+  app.use(webhookRouter());   // POST /erp/webhook: thân nguyên văn để kiểm HMAC, nên đặt TRƯỚC express.json
   app.use(express.json({ limit: '15mb' }));   // base64 của tệp 10 MB
 
   app.get('/healthz', (_req, res) => res.json({ ok: true }));

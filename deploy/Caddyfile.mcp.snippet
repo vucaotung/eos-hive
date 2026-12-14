@@ -12,3 +12,13 @@
 		}
 		reverse_proxy 127.0.0.1:8790
 	}
+	# Webhook ERP → eos (mcp/src/erpwebhook.mjs). Không có mã MCP: Node kiểm chữ ký HMAC X-OE-Signature. Thân nhỏ (64 KB).
+	@erphook path /erp/webhook
+	handle @erphook {
+		@nosig not header X-OE-Signature *
+		respond @nosig `{"ok":false,"error":"Thiếu chữ ký"}` 401
+		request_body {
+			max_size 64KB
+		}
+		reverse_proxy 127.0.0.1:8790
+	}
