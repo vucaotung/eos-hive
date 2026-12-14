@@ -24,7 +24,8 @@ def call(method, path, body=None, token=None):
         return json.loads(r.read() or b"null")
 
 
-items = json.load(open(args[0], encoding="utf-8"))["items"]
+items = json.load(open(args[0], encoding="utf-8"))
+items = items["items"] if isinstance(items, dict) else items
 print(f"{len(items)} dòng giá cho vùng {region}")
 tok = os.environ.get("OE_TOKEN") or call("POST", "/api/v1/users/auth/login/", {"email": os.environ["OE_EMAIL"], "password": os.environ["OE_PASSWORD"]})["access_token"]
 base = f"/api/v1/costs/resource-prices/{region}"
