@@ -24,7 +24,8 @@ test('danh sách cho phép không chứa từ khóa nguy hiểm', () => {
   for (const t of erp.MCP_PROPOSE_TOOLS) assert.ok(t.startsWith('propose_') && !erp.TOOL_BLOCK.test(t), t);
 });
 test('MCP: chỉ công cụ trong danh sách; propose_* không đi qua đường đọc', () => {
-  assert.throws(() => erp.assertMcpTool('search_cost_database', 'read'), /không được phép/);
+  assert.throws(() => erp.assertMcpTool('list_users', 'read'), /không được phép/);
+  erp.assertMcpTool('search_cost_database', 'read');
   assert.throws(() => erp.assertMcpTool('propose_add_boq_position', 'read'), /không được phép/);
   assert.throws(() => erp.assertMcpTool('approve_proposal', 'propose'), /không được phép/);
   erp.assertMcpTool('get_site_issues_summary', 'read'); erp.assertMcpTool('propose_add_boq_position', 'propose');

@@ -24,6 +24,7 @@ ERP ──webhook (X-OE-Signature HMAC)──▶ https://work.enterpriseos.bond/
 - Vì vậy `eos_erp_read` đọc dự án, BOQ, tiến độ, tài liệu qua công cụ **chỉ đọc** của MCP ERP (`list_projects`, `get_project_summary`, `get_boq`, `get_schedule`, `list_documents`), bằng khóa MCP. Mua sắm, tài chính, phát sinh, lệnh thay đổi chưa có công cụ MCP nên vẫn đi REST và hiện báo 401.
 - Không dùng tài khoản ERP vai trò `viewer` cho eos: vai trò này vẫn có `boq.create`, `boq.update`.
 - `search_cost_database` của MCP ERP lỗi với mọi đầu vào (`erp_chat/tools.py` dòng 980 gỡ 2 giá trị, `CostItemRepository.search` trả 3).
+- **Bản vá cục bộ (Tùng chọn 15/12/2026)**: sửa đúng dòng đó thành `items, total, _ = await repo.search(...)` bằng một tệp gắn đè (bind-mount) vào container ERP trên vps169, có sao lưu và gỡ lại được. `eos_erp_costdb` gọi `search_cost_database` qua MCP (tối đa 20 dòng). **Khi nâng cấp ERP: bỏ bản vá nếu bản mới đã sửa, nếu chưa thì kiểm lại dòng trước khi gắn.** Vị trí tệp vá và cách gỡ: docs/03.
 
 ## Công cụ MCP (chỉ hiện với mã có `erp_*`)
 

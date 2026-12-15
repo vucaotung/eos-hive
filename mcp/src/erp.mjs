@@ -147,7 +147,10 @@ export async function read(resource, { id, query } = {}) {
 }
 
 // Tìm đơn giá/định mức qua REST (công cụ search_cost_database của ERP MCP 20.9.0 lỗi "too many values to unpack")
+// ERP 20.9.0 cần vá 1 dòng (erp_chat/tools.py handle_search_cwicr_database: `items, total, _ = await repo.search(...)`, docs/22) để công cụ MCP này chạy;
+// công cụ MCP trả tối đa 20 dòng, không có offset. Không có khóa MCP thì thử REST.
 export async function costSearch({ q, region, limit = 20, offset = 0 }) {
+  if (mcpConfigured()) return mcpCall('search_cost_database', { query: String(q).slice(0, 200), region: region || DEFAULT_REGION() }, 'read');
   return read('costs', { query: { q, region: region || DEFAULT_REGION(), limit, offset } });
 }
 
@@ -155,7 +158,7 @@ export async function costSearch({ q, region, limit = 20, offset = 0 }) {
 // Khóa MCP (scope mcp.access + mcp.propose) KHÔNG gọi được REST; khóa REST không gọi được /mcp: vì vậy có hai khóa riêng.
 // Mọi propose_* của ERP bắt buộc confidence và rationale; project_id để trống thì ERP lấy dự án đang mở trong app, nên máy chủ luôn truyền.
 export const MCP_READ_TOOLS = new Set(['list_projects', 'get_project_summary', 'get_boq', 'get_schedule', 'get_risk_register', 'get_site_issues_summary', 'get_validation_results',
-  'list_documents', 'list_project_rules', 'check_document_name', 'check_package_completeness', 'find_norm']);   // search_cost_database lỗi ở 20.9.0: dùng costSearch
+  'list_documents', 'list_project_rules', 'check_document_name', 'check_package_completeness', 'find_norm', 'search_cost_database']);   // search_cost_database: cần bản vá 1 dòng ở ERP 20.9.0
 export const MCP_PROPOSE_TOOLS = new Set(['propose_add_boq_position', 'propose_update_boq_position', 'propose_create_task', 'propose_create_rfi', 'propose_create_risk', 'propose_create_punch_item',
   'propose_shift_schedule_activity', 'propose_update_schedule_progress', 'propose_design_brief_values', 'propose_estimate_rules', 'propose_generation', 'propose_revision_decision']);
 export function assertMcpTool(name, kind) {

@@ -102,6 +102,7 @@ erpSrv0.post('/api/v1/mcp/', express.json(), (req, res) => {
   if (method === 'notifications/initialized') return res.status(202).end();
   erpCalls.push(['TOOL', params.name, params.arguments]);
   if (params.name === 'list_projects') return res.type('text/event-stream').send(`event: message\ndata: ${JSON.stringify({ jsonrpc: '2.0', id, result: { content: [{ type: 'text', text: JSON.stringify([{ id: 'prj-1' }]) }] } })}\n\n`);
+  if (params.name === 'search_cost_database') return res.json({ jsonrpc: '2.0', id, result: { structuredContent: { items: [{ code: 'AF.11111', name: 'Bê tông lót móng', unit: 'm3', rate: '1250000', region: params.arguments.region }], total: 1 }, content: [{ type: 'text', text: 'ok' }] } });
   if (params.name === 'get_boq') return res.json({ jsonrpc: '2.0', id, result: { structuredContent: { project_id: params.arguments.project_id, boqs: [{ id: 'boq-7', name: 'BOQ chính', status: 'draft' }] }, content: [{ type: 'text', text: 'ok' }] } });
   if (params.name.startsWith('propose_')) {
     if (erpFailPropose) return res.json({ jsonrpc: '2.0', id, result: { isError: true, content: [{ type: 'text', text: 'BOQ không tồn tại' }] } });
@@ -830,6 +831,7 @@ try {
     assert.equal(badq.isError, true); assert.match(text(badq), /không được phép/);
     const cost = json(await er.callTool({ name: 'eos_erp_costdb', arguments: { task: 505, q: 'bê tông lót' } }));
     assert.equal(cost.region, 'VN_TT38_2026'); assert.equal(cost.data.items[0].region, 'VN_TT38_2026');
+    assert.ok(erpCalls.some((c) => c[0] === 'TOOL' && c[1] === 'search_cost_database' && c[2].query === 'bê tông lót'), 'tra giá qua MCP search_cost_database');
     const lp = json(await er.callTool({ name: 'eos_erp_mcp_read', arguments: { task: 505, tool: 'list_projects' } }));
     assert.equal(lp[0].id, 'prj-1', 'đọc được phản hồi SSE');
     const sneaky = await er.callTool({ name: 'eos_erp_mcp_read', arguments: { task: 505, tool: 'propose_create_task' } });
@@ -865,7 +867,7 @@ try {
     const ro = await vt.callTool({ name: 'eos_erp_propose', arguments: { task: 504, tool: 'propose_create_task', arguments: {}, summary: 'không được' } });
     assert.equal(ro.isError, true);
     const rest = erpCalls.filter((c) => c[0] !== 'TOOL' && c[1] !== '/api/v1/mcp/');
-    assert.ok(rest.length > 0 && rest.every((c) => c[0] === 'GET'), 'REST chỉ GET: ' + JSON.stringify(rest.filter((c) => c[0] !== 'GET')));
+    assert.ok(rest.every((c) => c[0] === 'GET'), 'REST chỉ GET: ' + JSON.stringify(rest.filter((c) => c[0] !== 'GET')));
     await er.close();
   });
   await step('ERP webhook: chữ ký HMAC X-OE-Signature, chống phát lại và trùng, báo vào việc đã gắn, Apply cập nhật đề xuất', async () => {
