@@ -24,7 +24,8 @@ test('danh sách cho phép không chứa từ khóa nguy hiểm', () => {
   for (const t of erp.MCP_PROPOSE_TOOLS) assert.ok(t.startsWith('propose_') && !erp.TOOL_BLOCK.test(t), t);
 });
 test('MCP: chỉ công cụ trong danh sách; propose_* không đi qua đường đọc', () => {
-  assert.throws(() => erp.assertMcpTool('search_cost_database', 'read'), /không được phép/);
+  assert.throws(() => erp.assertMcpTool('list_users', 'read'), /không được phép/);
+  erp.assertMcpTool('search_cost_database', 'read');
   assert.throws(() => erp.assertMcpTool('propose_add_boq_position', 'read'), /không được phép/);
   assert.throws(() => erp.assertMcpTool('approve_proposal', 'propose'), /không được phép/);
   erp.assertMcpTool('get_site_issues_summary', 'read'); erp.assertMcpTool('propose_add_boq_position', 'propose');
@@ -55,4 +56,13 @@ test('webhook: chuẩn hóa sự kiện ERP', () => {
   assert.deepEqual([a.event_key, a.erp_kind, a.erp_id, a.erp_project_id], ['e-000001', 'boq', 'b7', null]);
   const b = normalize({ event: 'procurement.po.created', data: { po_id: 'po-12', project_id: 'prj-1' } }, 'dlv-000009');
   assert.deepEqual([b.event_key, b.erp_kind, b.erp_id, b.erp_project_id], ['dlv-000009', 'po', 'po-12', 'prj-1']);
+});
+test('đọc dự án, BOQ, tiến độ, tài liệu qua công cụ đọc của MCP ERP', () => {
+  assert.deepEqual(erp.mcpRouteFor('projects'), ['list_projects', {}]);
+  assert.deepEqual(erp.mcpRouteFor('boq_structured', 'b-12', { project_id: 'p-1' }), ['get_boq', { project_id: 'p-1', boq_id: 'b-12', limit: 500 }]);
+  assert.deepEqual(erp.mcpRouteFor('documents', undefined, { project_id: 'p-1', q: 'hợp đồng' }), ['list_documents', { project_id: 'p-1', query: 'hợp đồng', limit: 200 }]);
+  assert.throws(() => erp.mcpRouteFor('boqs', undefined, {}), /project_id/);
+  assert.throws(() => erp.mcpRouteFor('boq', '../x', { project_id: 'p-1' }), /id hợp lệ/);
+  assert.equal(erp.mcpRouteFor('invoices', undefined, {}), null, 'tài chính không có công cụ MCP: vẫn REST');
+  for (const [t] of Object.values(erp.MCP_READ_ROUTES).map((f) => f('x1', { project_id: 'p1' }))) assert.ok(erp.MCP_READ_TOOLS.has(t), t);
 });

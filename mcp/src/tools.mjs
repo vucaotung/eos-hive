@@ -733,14 +733,14 @@ function registerErpTools(tool, call) {
   }, async (a) => {
     const ctx = await check(a.task, 'read');
     const query = { ...(a.query || {}) };
-    if (['boqs', 'purchase_orders', 'requisitions', 'rfqs', 'schedules', 'change_orders', 'variations', 'documents', 'tasks', 'invoices'].includes(a.resource) && !query.project_id && ctx.erp_project_id) query.project_id = ctx.erp_project_id;
+    if (['boqs', 'boq', 'boq_structured', 'schedule', 'schedule_activities', 'purchase_orders', 'requisitions', 'rfqs', 'schedules', 'change_orders', 'variations', 'documents', 'tasks', 'invoices'].includes(a.resource) && !query.project_id && ctx.erp_project_id) query.project_id = ctx.erp_project_id;
     try { return { result: { erp_project_id: ctx.erp_project_id, data: await erp.read(a.resource, { id: a.id, query }) }, entity: { type: 'task', id: String(toId(a.task)) } }; }
     catch (e) { throw erpErr(e); }
   }, (a) => ({ task: toId(a.task), resource: a.resource, id: a.id }));
 
   tool('eos_erp_costdb', 'erp_read', {
     title: 'Tra đơn giá / định mức ERP',
-    description: 'Tìm công tác trong cơ sở dữ liệu giá ERP theo từ khóa (tiếng Việt có dấu), mặc định vùng VN_TT38_2026 (định mức TT 38/2026/TT-BXD, giá Hà Nội Q3/2026). Trả mã, tên, đơn vị, đơn giá, thành phần hao phí. Đơn giá 0 hoặc thiếu thành phần = chưa đủ giá, phải báo người duyệt, KHÔNG tự đoán giá. Không dùng vùng ZH_CHINA cho công trình Việt Nam.' + ERP_NOTE,
+    description: 'Tìm công tác trong cơ sở dữ liệu giá ERP theo từ khóa (tiếng Việt có dấu), mặc định vùng VN_TT38_2026 (định mức TT 38/2026/TT-BXD, giá Hà Nội Q3/2026). Trả tối đa 20 dòng (thu hẹp từ khóa nếu không thấy): mã, tên, đơn vị, đơn giá, thành phần hao phí. Đơn giá 0 hoặc thiếu thành phần = chưa đủ giá, phải báo người duyệt, KHÔNG tự đoán giá. Không dùng vùng ZH_CHINA cho công trình Việt Nam.' + ERP_NOTE,
     inputSchema: { ...task, q: z.string().min(2).max(200), region: z.string().regex(/^[A-Za-z0-9_]{2,40}$/).optional(), limit: z.number().int().min(1).max(100).default(20), offset: z.number().int().min(0).default(0) },
     annotations: { readOnlyHint: true },
   }, async (a) => {
@@ -751,7 +751,7 @@ function registerErpTools(tool, call) {
 
   tool('eos_erp_mcp_read', 'erp_read', {
     title: 'Công cụ đọc của ERP',
-    description: `Gọi một công cụ CHỈ ĐỌC của ERP: ${[...erp.MCP_READ_TOOLS].join(', ')}. arguments theo đặc tả công cụ của ERP (thường cần project_id). Tra giá dùng eos_erp_costdb (search_cost_database của ERP đang lỗi).` + ERP_NOTE,
+    description: `Gọi một công cụ CHỈ ĐỌC của ERP: ${[...erp.MCP_READ_TOOLS].join(', ')}. arguments theo đặc tả công cụ của ERP (thường cần project_id). Tra giá dùng eos_erp_costdb.` + ERP_NOTE,
     inputSchema: { ...task, tool: z.enum([...erp.MCP_READ_TOOLS]), arguments: z.record(z.string(), z.any()).default({}) },
     annotations: { readOnlyHint: true },
   }, async (a) => {

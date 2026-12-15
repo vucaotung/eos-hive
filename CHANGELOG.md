@@ -3,6 +3,10 @@
 Theo [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/) và [Semantic Versioning](https://semver.org/lang/vi/).
 Trong giai đoạn 0.x, mọi thay đổi lược đồ CSDL có thể phá vỡ; đã triển khai thật thì phải đi qua migration (xem docs/02).
 
+## Chưa phát hành — Sửa đường đọc ERP 20.9.0 (khởi động lại eos-mcp; vá 1 dòng ERP trên vps169)
+- ERP 20.9.0 không nhận `X-API-Key` ở route REST dữ liệu: `eos_erp_read` đọc dự án, BOQ, tiến độ, tài liệu qua công cụ chỉ đọc của MCP ERP (`mcpRouteFor`); tham số vẫn qua `cleanQuery`.
+- `eos_erp_costdb` tra giá qua `search_cost_database` của MCP ERP (cần bản vá 1 dòng phía ERP, docs/22).
+
 ## Chưa phát hành — Kết nối OpenConstructionERP (cần migration 0038, khởi động lại eos-mcp, sửa Caddy, .env mới)
 Bước 4 kế hoạch "Công ty xây dựng quản lý do AI": agent đọc ERP và gửi đề xuất chờ người Apply; ERP báo sự kiện về việc. Chi tiết, thứ tự triển khai: docs/22.
 - CSDL (`db/67_erp.sql`, migration 0038): `company_settings.erp_enabled`; `agents.erp_access` (none/read/draft); phạm vi mã `erp_read`, `erp_draft` chỉ cho mã agent và chỉ khi `erp_access` cho phép (trigger); `mcp_token_issue_agent` thêm `erp_*` theo `erp_access`. Bảng `agent.erp_links` (dự án eos ↔ dự án ERP một–một; BOQ/PO/… gắn việc), `agent.erp_drafts` (nhật ký `propose_*`, chống gửi trùng, 200/giờ/agent), `agent.erp_events` (webhook, chống trùng). Hàm `agent.mcp_erp_*`, `agent.erp_event_ingest`, `agent.app_erp_settings`.
