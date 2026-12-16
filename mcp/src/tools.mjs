@@ -751,13 +751,13 @@ function registerErpTools(tool, call) {
 
   tool('eos_erp_mcp_read', 'erp_read', {
     title: 'Công cụ đọc của ERP',
-    description: `Gọi một công cụ CHỈ ĐỌC của ERP: ${[...erp.MCP_READ_TOOLS].join(', ')}. arguments theo đặc tả công cụ của ERP (thường cần project_id). Tra giá dùng eos_erp_costdb.` + ERP_NOTE,
+    description: `Gọi một công cụ CHỈ ĐỌC của ERP: ${[...erp.MCP_READ_TOOLS].join(', ')}. arguments theo đặc tả công cụ của ERP (thường cần project_id). Tra giá dùng eos_erp_costdb. Công cụ design_* đọc mô hình OpenConstruction Design đã đẩy lên ERP (docs/23): design_list_revisions (bản sửa đổi, status shared = chờ quyết định), design_get_revision_impact {revision_id} (khối lượng và chi phí thay đổi nếu chấp nhận), design_get_estimate (dự toán theo mô hình).` + ERP_NOTE,
     inputSchema: { ...task, tool: z.enum([...erp.MCP_READ_TOOLS]), arguments: z.record(z.string(), z.any()).default({}) },
     annotations: { readOnlyHint: true },
   }, async (a) => {
     const ctx = await check(a.task, 'read');
     const args = { ...(a.arguments || {}) };
-    if (ctx.erp_project_id && args.project_id === undefined && a.tool !== 'list_projects') args.project_id = ctx.erp_project_id;
+    if (ctx.erp_project_id && args.project_id === undefined && !erp.READ_NO_PROJECT.has(a.tool)) args.project_id = ctx.erp_project_id;
     try { return { result: await erp.mcpCall(a.tool, args, 'read'), entity: { type: 'task', id: String(toId(a.task)) } }; }
     catch (e) { throw erpErr(e); }
   }, (a) => ({ task: toId(a.task), tool: a.tool }));
@@ -790,7 +790,7 @@ function registerErpTools(tool, call) {
   }, async (a) => {
     const ctx = await check(a.task, 'draft');
     const args = { ...(a.arguments || {}) };
-    if (args.project_id === undefined) {
+    if (args.project_id === undefined && !erp.PROPOSE_NO_PROJECT.has(a.tool)) {
       if (!ctx.erp_project_id) throw new DbError('Dự án eos của việc chưa gắn dự án ERP: gắn bằng eos_erp_link (erp_kind = project) hoặc truyền arguments.project_id', 'P0001');
       args.project_id = ctx.erp_project_id;   // ERP lấy "dự án đang mở trong app" nếu thiếu: luôn truyền
     }

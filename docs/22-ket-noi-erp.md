@@ -67,4 +67,4 @@ ERP 20.9 **không phát sự kiện khi đề xuất bị Apply/Reject** (Apply 
 
 - Vai trò `ai-agent-draft` trong ERP: hiện khóa REST/MCP tạo dưới tài khoản quản trị nhưng giới hạn bằng scope; khi có người dùng ERP riêng cho AI thì tạo lại khóa dưới người dùng đó.
 - Chạy `doctor` của ERP sau khi nạp định mức TT38 và bảng giá; diễn tập khôi phục sao lưu ERP (`/opt/backup/backup.sh`) vào Postgres rỗng.
-- Cấu hình liên kết ERP trong OpenConstructionDesign (Z2) để publish mô hình → ERP (Gate G2/G3).
+- Liên kết OpenConstruction Design → ERP (mô hình, khối lượng, dự toán theo mô hình): docs/23.

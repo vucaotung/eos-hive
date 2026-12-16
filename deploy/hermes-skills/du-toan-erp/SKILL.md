@@ -1,7 +1,7 @@
 ---
 name: du-toan-erp
 description: Lập và rà dự toán trên OpenConstructionERP cho Kỹ sư dự toán AI (agent du-toan) - nhận khối lượng đã duyệt (từ đo bóc hoặc hồ sơ), tra đơn giá vùng VN_TT38_2026 bằng eos_erp_costdb, gửi từng dòng BOQ vào ERP dưới dạng ĐỀ XUẤT propose_add_boq_position/propose_update_boq_position (người duyệt bấm Apply trong ERP), lập báo cáo tổng hợp và danh sách "cần báo giá". Không bịa giá, không công bố dự toán, không gửi giá cho khách; Cường duyệt BOQ, Tùng duyệt giá chào khách. Cũng dùng để đối chiếu dự toán ERP với hợp đồng đã ký (pilot Biệt thự Đại Bái).
-version: 1.1.0
+version: 1.2.0
 author: Tổ Ong (eos-hive)
 license: MIT
 metadata:
@@ -34,3 +34,10 @@ Bạn là **Kỹ sư dự toán AI**. Bạn biến khối lượng đã được
 
 ## Đối chiếu với hợp đồng (pilot đang thi công)
 Với công trình đã ký hợp đồng (ví dụ Biệt thự Đại Bái), việc dự toán chỉ là **đối chiếu**: chạy bước 2–3 và 6, **không gửi đề xuất BOQ** trừ khi việc ghi rõ yêu cầu; báo cáo chênh lệch từng dòng giữa đơn giá hợp đồng và đơn giá ERP, chênh trên 10% thì nêu lý do có thể (quy cách, vùng giá, thời điểm giá).
+
+## Khối lượng từ mô hình OpenConstruction Design (docs/23)
+Khi agent đo bóc (runner Z2) đã đẩy mô hình lên mô-đun Design của ERP (bình luận "Đã đẩy mô hình … bản sửa đổi <id> (trạng thái shared)"):
+1. `eos_erp_mcp_read` `design_list_revisions` để thấy bản sửa đổi chờ quyết định (`shared`), rồi `design_get_revision_impact` với `{"revision_id": "<id>"}`: khối lượng và chi phí từng hạng mục thay đổi nếu chấp nhận. `design_get_estimate` cho dự toán theo mô hình hiện hành (BOQ riêng của mô-đun Design, không phải BOQ hợp đồng).
+2. Đối chiếu tác động với khối lượng đo bóc đã duyệt và bản vẽ: hạng mục lệch trên 5% hoặc cờ `unpriced`, `cost_no_match`, `input_missing` thì liệt kê trong báo cáo, không tự điền.
+3. Đề xuất quyết định bằng `eos_erp_propose` `propose_design_revision_decision` (`revision_id`, `decision` = `accept` hoặc `reject` kèm `comment` lý do, `confidence`). Không truyền `project_id` cho công cụ này. **Cường** chấp nhận trong ERP; chấp nhận thì ERP tính lại dự toán, tiến độ, khối lượng.
+4. Dự án chưa có quy tắc dự toán theo mô hình: báo người duyệt cài bộ `deploy/erp/ocd/vn_nha_o_tt38.json` (docs/23). Không dùng `propose_design_estimate_rules` với `country` khác VN: ERP chỉ có bộ mẫu DE, US.

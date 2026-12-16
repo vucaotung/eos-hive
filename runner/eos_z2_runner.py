@@ -9,10 +9,17 @@ và chạy pipeline Python của repo (pipeline/: `python -m pipeline fetch|run|
   fetch_convert  tải thư mục nguồn (Drive API) → Markdown + OCR + mục lục → đẩy Markdown lên Drive (thư mục _md_deo) → đăng ký tệp
   kb_ingest      nạp kho tri thức WeKnora: HIỆN LÀ THAO TÁC CÓ NGƯỜI (DEO-INGEST-RULE): runner chuẩn bị thư mục upload rồi hỏi người,
                  nhận lại mã KB người trả lời (dạng kb:<mã>) và ghi vào CSDL.
+  ocd_check / ocd_publish / ocd_tool  mô hình OpenConstruction Design bằng `ddc` CLI (runner/ocd.py, docs/23): kiểm tra, khối lượng,
+                 đẩy bản sửa đổi lên mô-đun Design của ERP (chờ người chấp nhận), công cụ đọc của OCD.
 Không có bí mật trong mã: mã MCP đọc từ biến môi trường / tệp env (quyền 600). Lệnh ngoài chạy bằng danh sách đối số, không qua shell.
 """
 import json, os, re, signal, subprocess, sys, time, traceback, urllib.request, urllib.error
 from pathlib import Path
+
+try:
+    import ocd as O
+except ImportError:  # chạy dưới dạng gói
+    from . import ocd as O
 
 SAFE_ID = re.compile(r'^[A-Za-z0-9_-]{10,}$')
 SLUG = re.compile(r'^[a-z0-9]+(-[a-z0-9]+)*$')
@@ -69,7 +76,7 @@ def scrub(text, limit=500):
 
 
 class Runner:
-    def __init__(self, mcp, home=None, deo_sync=None, remote=None, sh=run_cmd, log=print, work=None, child_env=None):
+    def __init__(self, mcp, home=None, deo_sync=None, remote=None, sh=run_cmd, log=print, work=None, child_env=None, ocd=None):
         # `remote` (rclone) không còn dùng từ v0.6; giữ tham số để mã gọi cũ không vỡ.
         self.mcp, self.sh, self.log = mcp, sh, log
         self.home = Path(home or os.path.expanduser('~'))
@@ -78,6 +85,7 @@ class Runner:
         self.work = Path(work) if work else self.home / 'work'
         self.child_env = child_env           # môi trường cho tiến trình con (GOOGLE_*, WORK_DIR…); không bao giờ ghi log
         self.seq = {}
+        self.ocd = ocd                       # O.Ocd hoặc None (runner không phục vụ OCD)
 
     def pipe(self, *args):
         """Lệnh pipeline Python: `python -m pipeline <lệnh> …`, chạy từ thư mục cha của gói pipeline."""
@@ -101,17 +109,31 @@ class Runner:
 
     def once(self):
         """Nhận và xử lý đúng một việc. True nếu có việc."""
+        if self.ocd is not None:
+            try:
+                for pid, what in self.ocd.intake_links():
+                    self.log(f'liên kết ERP {pid}: {what}')
+            except Exception as e:  # noqa: BLE001 — không để lỗi liên kết chặn việc khác
+                self.log(f'không đổi được .ddclink: {type(e).__name__}')
         job = self.mcp.call('eos_runner_claim')
         if not isinstance(job, dict) or job.get('idle'):
             return False
         card, stage = job['card'], (job.get('scope') or {}).get('stage')
+        if not stage:
+            try:
+                stage = O.params_of(job).get('stage')
+            except O.OcdError:
+                stage = None
         self.log(f"[{card}] nhận T-{job['task']['id']} giai đoạn {stage}")
         try:
-            fn = {'fetch_convert': self.fetch_convert, 'kb_ingest': self.kb_ingest}.get(stage)
+            fn = {'fetch_convert': self.fetch_convert, 'kb_ingest': self.kb_ingest,
+                  'ocd_check': self.ocd_check, 'ocd_publish': self.ocd_publish, 'ocd_tool': self.ocd_tool}.get(stage)
             if fn is None:
                 self.report(card, 'blocked', {'reason': f'Runner chưa hỗ trợ giai đoạn "{stage}". Cần người xem phạm vi của việc này.'})
             else:
                 fn(job)
+        except O.OcdError as e:
+            self.report(card, 'blocked', {'reason': str(e)})
         except McpError as e:
             self.log(f'[{card}] lỗi MCP: {e}')
             self.report(card, 'crashed', {'reason': f'Lỗi gọi Enterprise OS: {scrub(str(e))}'})
@@ -193,6 +215,109 @@ class Runner:
             'Runner sẽ ghi mã vào hệ thống. (Quy tắc DEO-INGEST-RULE: nạp kho tri thức do người thực hiện.)')})
 
 
+    # ---------- OpenConstruction Design (docs/23) ----------
+    def _ocd(self):
+        if self.ocd is None:
+            raise O.OcdError('Runner này chưa bật OpenConstruction Design (OCD_DDC, OCD_ROOTS trong runner.env, docs/23)')
+        return self.ocd
+
+    def _ocd_model(self, job):
+        oc, p = self._ocd(), O.params_of(job)
+        src = oc.resolve(p.get('model'))
+        out = self.work / 'ocd' / f"T-{job['task']['id']}"
+        out.mkdir(parents=True, exist_ok=True)
+        f, warns = oc.as_ddc(src, out)
+        return oc, p, src, f, warns, out
+
+    def _ocd_measure(self, card, oc, src, f, warns, out):
+        self.beat(card, 20, f'Đọc mô hình {src.name} bằng OpenConstruction Design (ddc info, check)')
+        info = oc.info(f)
+        chk = oc.check(f)
+        self.beat(card, 50, 'Lấy khối lượng theo hạng mục, loại, tầng (ddc tool quantities)')
+        qty = oc.quantities(f)
+        res = {'model': str(src), 'ddc': str(f), 'import_warnings': warns, 'info': info, 'check': chk, 'quantities': qty}
+        path = out / f'khoi-luong-{O.stamp()}.json'
+        path.write_text(json.dumps(res, ensure_ascii=False, indent=1), encoding='utf-8')
+        n, by = O.findings_count(chk)
+        counts = info.get('counts') or info.get('categories') or {}
+        lines = [f'Khối lượng từ mô hình {src.name} (OpenConstruction Design, ddc CLI):', '', '**Theo hạng mục**', *O.table(qty.get('cat')),
+                 '', '**Theo loại**', *O.table(qty.get('type'), 30), '', '**Theo tầng**', *O.table(qty.get('level'), 15), '',
+                 f'Kiểm tra mô hình: {n if n is not None else "?"} phát hiện {json.dumps(by, ensure_ascii=False) if by else ""}.',
+                 f'Tệp đầy đủ trên Z2: {path}']
+        if warns:
+            lines.append(f'Cảnh báo khi nhập IFC ({len(warns)}): ' + '; '.join(map(str, warns[:5])))
+        self.report(card, 'comment', {'body': '\n'.join(lines)[:15000]})
+        return res, path, n, by, counts
+
+    def ocd_check(self, job):
+        card = job['card']
+        oc, p, src, f, warns, out = self._ocd_model(job)
+        res, path, n, by, counts = self._ocd_measure(card, oc, src, f, warns, out)
+        err = int((by or {}).get('error', 0))
+        self.report(card, 'completed', {
+            'summary': f'Đã đọc mô hình {src.name}: khối lượng theo hạng mục/loại/tầng ở bình luận trên; kiểm tra mô hình {n if n is not None else "?"} phát hiện ({err} lỗi).',
+            'confidence': 'trung bình' if err or warns else 'cao',
+            'residual_risk': 'khối lượng lấy từ hình học mô hình; mô hình thiếu cấu kiện thì khối lượng thiếu. Cần người đối chiếu bản vẽ trước khi dùng cho dự toán.',
+            'checks': [f'ddc info: {json.dumps(counts, ensure_ascii=False)[:200]}', f'ddc check: {n} phát hiện', f'tệp: {path.name}']})
+
+    def ocd_publish(self, job):
+        card = job['card']
+        oc, p, src, f, warns, out = self._ocd_model(job)
+        pid, token = oc.token_for(p.get('erp_project'))      # kiểm liên kết trước khi tốn thời gian đóng gói
+        res, path, n, by, counts = self._ocd_measure(card, oc, src, f, warns, out)
+        if int((by or {}).get('error', 0)) and 'vẫn đẩy' not in (job.get('feedback') or '').lower():
+            raise O.OcdError(f'Mô hình còn {by["error"]} lỗi kiểm tra (xem bình luận); sửa mô hình, hoặc người kiểm tra trả lời "vẫn đẩy" để đẩy lên ERP dù còn lỗi.')
+        self.beat(card, 70, 'Đóng gói bản sửa đổi (ddc publish → .ddcrev, kèm IFC)')
+        pkg = out / f'{src.stem}-{O.stamp()}.ddcrev'
+        parent = p.get('parent')
+        if parent:
+            parent = str(oc.resolve(parent)) if not str(parent).lower().endswith('.ddcrev') else parent
+        oc.publish(f, pkg, pid, p.get('message') or f"T-{job['task']['id']}: {job['task'].get('title', '')}", parent=parent, depth=p.get('depth'))
+        self.beat(card, 85, 'Đẩy bản sửa đổi lên mô-đun Design của ERP (chờ người chấp nhận)')
+        rev = oc.upload(pid, token, pkg)
+        rid, status = rev.get('id') or rev.get('revision_id'), rev.get('status')
+        self.report(card, 'completed', {
+            'summary': (f'Đã đẩy mô hình {src.name} lên ERP: bản sửa đổi {rid} (trạng thái {status}, chờ người quyết định). '
+                        'Chấp nhận trong ERP (Design → Thay đổi) thì ERP tính lại dự toán, tiến độ, khối lượng; trước đó agent dự toán đọc tác động bằng '
+                        f'eos_erp_mcp_read design_get_revision_impact {{"revision_id": "{rid}"}}.'),
+            'confidence': 'trung bình' if warns or n else 'cao',
+            'residual_risk': 'chưa ai chấp nhận bản sửa đổi; khối lượng theo mô hình cần đối chiếu bản vẽ (cổng G3: Cường).',
+            'next_actions': 'du-toan đọc design_get_revision_impact và đề xuất quyết định; Cường chấp nhận/từ chối trong ERP',
+            'checks': [f'ddc check: {n} phát hiện', f'gói: {pkg.name} ({pkg.stat().st_size // 1024} KB)', f'ERP revision {rid}']})
+
+    def ocd_tool(self, job):
+        """Chạy một danh sách công cụ CHỈ ĐỌC của OCD (cùng danh mục MCP của OCD) trên mô hình; ghi kết quả vào việc."""
+        card = job['card']
+        oc, p, src, f, warns, out = self._ocd_model(job)
+        calls = p.get('calls')
+        if not isinstance(calls, list) or not calls:
+            raise O.OcdError('Việc ocd_tool cần khối ```json [{"tool": "quantities", "args": {"group_by": "type"}}, …]``` trong mô tả (chỉ công cụ đọc; ddc tool list để xem tên)')
+        if len(calls) > O.MAX_CALLS:
+            raise O.OcdError(f'Tối đa {O.MAX_CALLS} lời gọi mỗi việc')
+        allowed = oc.read_tools()
+        results = []
+        for i, c in enumerate(calls, 1):
+            name, args = (c or {}).get('tool'), (c or {}).get('args') or {}
+            if name not in allowed or not isinstance(args, dict):
+                raise O.OcdError(f'Lời gọi {i}: "{name}" không phải công cụ CHỈ ĐỌC chạy được không cửa sổ (ddc tool list); công cụ ghi phải làm trong cửa sổ OCD để người bấm Apply')
+            self.beat(card, 10 + int(80 * i / len(calls)), f'OCD {name}')
+            results.append({'tool': name, 'args': args, 'result': oc.tool(name, args, f)})
+        path = out / f'cong-cu-{O.stamp()}.json'
+        path.write_text(json.dumps(results, ensure_ascii=False, indent=1), encoding='utf-8')
+        body = '\n\n'.join(f'**{r["tool"]}** {json.dumps(r["args"], ensure_ascii=False)}\n```\n{json.dumps(r["result"], ensure_ascii=False)[:3000]}\n```' for r in results)
+        self.report(card, 'comment', {'body': body[:15000]})
+        self.report(card, 'completed', {'summary': f'Đã chạy {len(results)} công cụ đọc của OpenConstruction Design trên {src.name}; kết quả ở bình luận trên, tệp đầy đủ {path} trên Z2.',
+                                        'confidence': 'cao', 'residual_risk': 'kết quả chỉ đúng với mô hình hiện có', 'checks': [r['tool'] for r in results]})
+
+
+def ocd_from_env(env, work, sh=run_cmd, log=print):
+    """Bật OCD khi runner.env có OCD_DDC (đường dẫn ddc.exe) và OCD_ROOTS (thư mục mô hình, cách nhau bằng os.pathsep)."""
+    if not env.get('OCD_DDC'):
+        return None
+    return O.Ocd(env['OCD_DDC'], (env.get('OCD_ROOTS') or '').split(os.pathsep), Path(work or Path.home() / 'work') / 'ocd-tmp', sh,
+                 erp_url=env.get('OCD_ERP_URL', 'https://erp.enterpriseos.bond'), tokens=env.get('OCD_TOKENS'), links=env.get('OCD_LINKS_DIR'), log=log, ddc_release=env.get('OCD_DDC_RELEASE', '1.7'))
+
+
 def load_env(path):
     out = {}
     p = Path(path).expanduser()
@@ -211,7 +336,7 @@ def main(argv):
         print('Thiếu EOS_RUNNER_TOKEN hợp lệ (đặt trong ~/.config/eos-hive/runner.env, quyền 600)', file=sys.stderr)
         return 2
     work = env.get('WORK_DIR') or None
-    r = Runner(Mcp(url, token), deo_sync=env.get('DEO_SYNC_DIR'), work=work, child_env=dict(env))
+    r = Runner(Mcp(url, token), deo_sync=env.get('DEO_SYNC_DIR'), work=work, child_env=dict(env), ocd=ocd_from_env(env, work))
     if '--once' in argv:
         r.once()
         return 0
