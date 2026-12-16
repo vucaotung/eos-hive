@@ -75,3 +75,16 @@ Giới hạn an toàn: tệp mô hình phải nằm trong `OCD_ROOTS`; chỉ đu
 - Trên Windows `chmod 600` không có tác dụng: siết quyền thư mục chứa `OCD_TOKENS` và runner.env bằng `icacls` (chỉ tài khoản chạy runner, SYSTEM, Administrators). Tệp .cmd chạy runner đặt `PYTHONUTF8=1` để đọc đúng đường dẫn có dấu.
 - Khớp đơn giá tự động của ERP là tìm theo chữ (`cost_query`); hạng mục không khớp được gắn cờ `cost_no_match`, không đoán. Đơn vị `100m2`/`tấn` của TT38 ERP tự quy đổi khi cùng gốc đơn vị.
 - ERP không phát webhook khi bản sửa đổi được chấp nhận qua đề xuất; agent đọc lại `design_list_revisions`.
+
+## Nhật ký triển khai 16/12/2026 (vps169, Z2)
+
+| Bước | Kết quả | Sao lưu / gỡ |
+| --- | --- | --- |
+| ERP: `OE_DESIGN_MCP_ENABLED`, `OE_DESIGN_PUBLIC_URL` trong `docker-compose.override.yml` (bản vá erp_chat giữ nguyên) | `/api/v1/design/mcp` 32 công cụ; `/api/v1/mcp/` vẫn chạy; healthy sau ~5 phút | `/opt/apps/openconstructionerp/docker-compose.override.yml.bak-20261216` → chép đè, `docker compose up -d app` |
+| eos-mcp lên 6481e65 | `design_list_revisions` Đại Bái trả `[]` | `/opt/backup/eos-code-pre-ocd-202612160800.tgz` → giải nén vào /opt/apps, `systemctl restart eos-mcp` |
+| Quy tắc VN vào dự án ERP Đại Bái (3375c606…) | 16 quy tắc, BOQ riêng `38cf0d9d…` | xóa BOQ đó trong ERP |
+| OCD 2.0.3 trên Z2 (`C:\Apps\OpenConstructionDesign\OpenConstructionDesign-v2.0.3`, sha256 khớp) | ddc chạy; MCP `ddc-editor` trỏ cổng cửa sổ, không cần sửa | bản 2.0.0 còn nguyên |
+| Runner `do-boc` (`C:\EOS\eos-hive`, Task Scheduler "EOS runner do-boc", `C:\EOS\run-runner-do-boc.cmd`, log `C:\EOS\work\runner-do-boc.log`); bật `agents.active` + `company_agents.enabled` (Valnex) | `--once` idle; mã tiền tố `eos_9722c5b2`, 90 ngày | `/opt/backup/do-boc-rows-20261216.jsonl`; `Unregister-ScheduledTask`, đặt lại active/enabled = false, thu hồi mã |
+| Liên kết ERP (`action: new`, tài khoản admin) | khóa `ddcl_` trong `C:\EOS\ocd-tokens.json` | tự hết hạn sau 30 ngày |
+
+Chưa thử khói `ocd_check`: thư mục Đại Bái chưa có IFC. Skill `du-toan-erp` 1.2.0 chưa cài lên vps173.
