@@ -59,8 +59,9 @@ def params_of(job):
 
 
 class Ocd:
-    def __init__(self, ddc, roots, work, sh, erp_url='https://erp.enterpriseos.bond', tokens=None, links=None, http=None, log=print):
+    def __init__(self, ddc, roots, work, sh, erp_url='https://erp.enterpriseos.bond', tokens=None, links=None, http=None, log=print, ddc_release='1.7'):
         self.ddc = str(ddc or '')
+        self.ddc_release = ddc_release   # định dạng .ddc khi chuyển IFC (ddc:1.7 là bản mới nhất OCD 2.0.3 ghi được)
         self.roots = [Path(r).expanduser().resolve() for r in roots if str(r).strip()]
         self.work = Path(work)
         self.sh, self.log = sh, log
@@ -116,19 +117,22 @@ class Ocd:
         return p
 
     def as_ddc(self, src, dest_dir):
-        """.ddc dùng thẳng (ddc chỉ đọc bản sao); IFC được mở bằng một kịch bản rỗng và lưu thành .ddc MỚI."""
+        """.ddc dùng thẳng (ddc chỉ đọc bản sao); IFC được mở và lưu thành .ddc MỚI bằng `ddc open <ifc> --export ddc:<bản> <out>`.
+        (`ddc run` với kịch bản rỗng không dùng được: OCD 2.0.3 báo "the script created nothing"; `ddc tool`/`publish` không nhận IFC.)"""
         if src.suffix.lower() == '.ddc':
             return src, []
         dest_dir.mkdir(parents=True, exist_ok=True)
-        noop = dest_dir / 'noop.lua'
-        noop.write_text('-- eos-hive: chỉ mở IFC và lưu thành .ddc, không vẽ gì\n', encoding='utf-8')
         out = dest_dir / (src.stem + '.ddc')
         if out.exists():
             out.unlink()
-        _, log = self.run_json('run', src, noop, '--out', out, what='chuyển IFC sang .ddc')
+        _, log = self.run_json('open', src, '--export', f'ddc:{self.ddc_release}', out, what='chuyển IFC sang .ddc')
         if not out.is_file():
-            raise RuntimeError('ddc run không tạo được tệp .ddc từ IFC')
-        warns = [s for st in log.get('steps', []) if isinstance(st, dict) for s in (st.get('warnings') or [])]
+            raise RuntimeError('ddc open --export ddc không tạo được tệp .ddc từ IFC')
+        warns = []
+        for st in (log.get('steps') or log.get('exports') or []) if isinstance(log, dict) else []:
+            if isinstance(st, dict):
+                warns += [str(w) for w in (st.get('warnings') or [])]
+        warns += [str(w) for w in (log.get('warnings') or [])] if isinstance(log, dict) else []
         return out, warns[:20]
 
     def info(self, f):
@@ -199,7 +203,7 @@ class Ocd:
         tmp = self.tokens.with_suffix('.tmp')
         tmp.write_text(json.dumps(d, indent=1), encoding='utf-8')
         try:
-            os.chmod(tmp, 0o600)
+            os.chmod(tmp, 0o600)   # chỉ có tác dụng trên Linux; trên Windows siết quyền thư mục bằng icacls (docs/23)
         except OSError:
             pass
         tmp.replace(self.tokens)

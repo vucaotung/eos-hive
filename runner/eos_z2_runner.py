@@ -315,7 +315,7 @@ def ocd_from_env(env, work, sh=run_cmd, log=print):
     if not env.get('OCD_DDC'):
         return None
     return O.Ocd(env['OCD_DDC'], (env.get('OCD_ROOTS') or '').split(os.pathsep), Path(work or Path.home() / 'work') / 'ocd-tmp', sh,
-                 erp_url=env.get('OCD_ERP_URL', 'https://erp.enterpriseos.bond'), tokens=env.get('OCD_TOKENS'), links=env.get('OCD_LINKS_DIR'), log=log)
+                 erp_url=env.get('OCD_ERP_URL', 'https://erp.enterpriseos.bond'), tokens=env.get('OCD_TOKENS'), links=env.get('OCD_LINKS_DIR'), log=log, ddc_release=env.get('OCD_DDC_RELEASE', '1.7'))
 
 
 def load_env(path):

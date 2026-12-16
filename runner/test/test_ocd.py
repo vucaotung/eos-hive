@@ -32,9 +32,11 @@ class Ddc:
     def __call__(self, argv, **kw):
         self.cmds.append(argv)
         cmd = argv[1]
-        if cmd == 'run':
-            Path(argv[argv.index('--out') + 1]).write_text('ddc', encoding='utf-8')
-            return 0, json.dumps({'command': 'run', 'steps': [{'name': 'open', 'warnings': ['IfcSpace không kín']}]})
+        if cmd == 'open':
+            i = argv.index('--export')
+            assert argv[i + 1] == 'ddc:1.7', argv
+            Path(argv[i + 2]).write_text('ddc', encoding='utf-8')
+            return 0, json.dumps({'command': 'open', 'steps': [{'name': 'open', 'warnings': ['IfcSpace không kín']}]})
         if cmd == 'info':
             return 0, json.dumps({'counts': {'wall': 12, 'slab': 3}})
         if cmd == 'check':
@@ -95,7 +97,7 @@ class OcdTest(unittest.TestCase):
     def test_ocd_check_ifc(self):
         r = self.make([self.job(f'stage: ocd_check\nmodel: {self.models / "nha.ifc"}')])
         self.assertTrue(r.once())
-        self.assertEqual([c[1] for c in self.sh.cmds], ['run', 'info', 'check', 'tool', 'tool', 'tool'])
+        self.assertEqual([c[1] for c in self.sh.cmds], ['open', 'info', 'check', 'tool', 'tool', 'tool'])
         self.assertIn('--fail-on', self.sh.cmds[2])
         body = next(a['payload']['body'] for a in self.mcp.reports('comment') if 'Khối lượng' in a['payload']['body'])
         self.assertIn('Tường 220', body)

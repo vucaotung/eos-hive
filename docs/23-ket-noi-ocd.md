@@ -46,7 +46,7 @@ message: Mô hình kiến trúc đợt 1 từ SketchUp
 
 | `stage` | Làm gì | Kết quả |
 | --- | --- | --- |
-| `ocd_check` | IFC → `.ddc` riêng (`ddc run` với kịch bản rỗng; tệp gốc chỉ đọc), `ddc info`, `ddc check`, `ddc tool quantities` theo hạng mục / loại / tầng | Bình luận bảng khối lượng + số phát hiện kiểm tra; JSON đầy đủ trong `WORK_DIR/ocd/T-<id>/` |
+| `ocd_check` | IFC → `.ddc` riêng (`ddc open <ifc> --export ddc:1.7 <out>`; tệp gốc chỉ đọc), `ddc info`, `ddc check`, `ddc tool quantities` theo hạng mục / loại / tầng | Bình luận bảng khối lượng + số phát hiện kiểm tra; JSON đầy đủ trong `WORK_DIR/ocd/T-<id>/` |
 | `ocd_publish` | Như trên, rồi `ddc publish --ifc` → `.ddcrev`, đẩy lên ERP (trạng thái `shared`) | Mã bản sửa đổi; dừng và hỏi nếu mô hình còn **lỗi** kiểm tra (người trả lời "vẫn đẩy" để bỏ qua), chưa có liên kết, hay người khác đang giữ khóa |
 | `ocd_tool` | Khối ```` ```json [{"tool": "query_elements", "args": {"filter": "category=wall"}}] ``` ```` — tối đa 40 công cụ **chỉ đọc** | Kết quả từng công cụ trong bình luận |
 
@@ -70,6 +70,8 @@ Giới hạn an toàn: tệp mô hình phải nằm trong `OCD_ROOTS`; chỉ đu
 ## Chưa làm / giới hạn
 
 - Runner Z2 chưa gọi Claude Code: phần "AI vẽ mô hình" (công cụ ghi qua MCP cửa sổ OCD, người bấm Apply) vẫn là thao tác có người ngồi trước Z2. Bước sau: giai đoạn runner chạy `claude -p` với MCP `ddc-editor` cho việc của `tk-kien-truc`, `tk-ket-cau-mep`.
-- `ddc run` với kịch bản rỗng để chuyển IFC → `.ddc` dựa trên mã OCD 2.0.3; cần thử trên Z2 với IFC thật từ SketchUp/ETABS (lớp IFC lạ, đơn vị).
+- Chuyển IFC → `.ddc` bằng `ddc open … --export ddc:1.7` (thử 16/12 trên Z2 với IFC do `ddc new` tạo; `ddc run` kịch bản rỗng báo "the script created nothing"). Chưa thử với IFC thật từ SketchUp/ETABS.
+- Liên kết lần đầu khi dự án chưa có bản sửa đổi: `POST /link/code` với `action: "new"` (`open` cần `revision_id`, ERP trả 422).
+- Trên Windows `chmod 600` không có tác dụng: siết quyền thư mục chứa `OCD_TOKENS` và runner.env bằng `icacls` (chỉ tài khoản chạy runner, SYSTEM, Administrators). Tệp .cmd chạy runner đặt `PYTHONUTF8=1` để đọc đúng đường dẫn có dấu.
 - Khớp đơn giá tự động của ERP là tìm theo chữ (`cost_query`); hạng mục không khớp được gắn cờ `cost_no_match`, không đoán. Đơn vị `100m2`/`tấn` của TT38 ERP tự quy đổi khi cùng gốc đơn vị.
 - ERP không phát webhook khi bản sửa đổi được chấp nhận qua đề xuất; agent đọc lại `design_list_revisions`.
