@@ -66,3 +66,11 @@ test('đọc dự án, BOQ, tiến độ, tài liệu qua công cụ đọc củ
   assert.equal(erp.mcpRouteFor('invoices', undefined, {}), null, 'tài chính không có công cụ MCP: vẫn REST');
   for (const [t] of Object.values(erp.MCP_READ_ROUTES).map((f) => f('x1', { project_id: 'p1' }))) assert.ok(erp.MCP_READ_TOOLS.has(t), t);
 });
+test('Design (OCD): công cụ design_* đi /api/v1/design/mcp; tên propose_design_* đúng tên ERP 20.9', () => {
+  for (const t of ['design_list_revisions', 'design_get_revision_impact', 'design_get_estimate']) { erp.assertMcpTool(t, 'read'); assert.equal(erp.mcpPath(t), '/api/v1/design/mcp'); }
+  for (const t of ['propose_design_revision_decision', 'propose_design_estimate_rules', 'propose_design_generation', 'propose_design_brief_values']) { erp.assertMcpTool(t, 'propose'); assert.equal(erp.mcpPath(t), '/api/v1/design/mcp'); }
+  for (const t of ['propose_revision_decision', 'propose_estimate_rules', 'propose_generation']) assert.throws(() => erp.assertMcpTool(t, 'propose'), /không được phép/, t);
+  assert.throws(() => erp.assertMcpTool('propose_design_revision_decision', 'read'), /không được phép/);
+  assert.equal(erp.mcpPath('get_boq'), '/api/v1/mcp/');
+  assert.ok(erp.READ_NO_PROJECT.has('design_get_revision_impact') && erp.PROPOSE_NO_PROJECT.has('propose_design_revision_decision'));
+});

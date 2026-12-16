@@ -49,6 +49,7 @@ Chưa có Postgres: `docker run -d --name eos-pg -e POSTGRES_PASSWORD=pw -p 5432
 | Soạn văn bản hành chính bằng Văn thư AI | [docs/09-van-thu-nd30.md](docs/09-van-thu-nd30.md) |
 | Dùng/vận hành giao diện web | [docs/10-web.md](docs/10-web.md) |
 | Quy trình nạp hồ sơ dự án (agent chia việc, runner Z2, phạm vi) | [docs/12-quy-trinh-ho-so-du-an.md](docs/12-quy-trinh-ho-so-du-an.md) |
+| Kết nối ERP và OpenConstruction Design (mô hình → khối lượng → dự toán) | [docs/22-ket-noi-erp.md](docs/22-ket-noi-erp.md), [docs/23-ket-noi-ocd.md](docs/23-ket-noi-ocd.md) |
 | Tra nhanh lệnh, quy trình phát hành, sự cố | [docs/11-cheatsheet.md](docs/11-cheatsheet.md) |
 | Claude Code đi triển khai | [prompts/README.md](prompts/README.md) |
 

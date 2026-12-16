@@ -1,0 +1,64 @@
+{
+  "schema": "ddc-rules/1",
+  "country": "VN",
+  "use": "residential_villa",
+  "classification": "uniformat",
+  "notes": "Bộ quy tắc dự toán theo mô hình cho nhà ở/biệt thự Việt Nam (eos-hive, docs/23). Mỗi quy tắc đọc khối lượng của một bản sửa đổi mô hình OpenConstruction Design (cột ifc_class, type_key, material, storey, quantities) và tìm đơn giá trong cơ sở dữ liệu giá của vùng dự án (VN_TT38_2026: định mức TT 38/2026/TT-BXD, giá Hà Nội Q3/2026) bằng cost_query = tên công tác TT38. Không có đơn giá khớp thì hạng mục để trống giá và gắn cờ, không đoán. cost_group theo UniFormat II; mã TT38 gợi ý nằm trong label. Ván khuôn, cốt thép, lót móng, trát, sơn là quy tắc suy ra hoặc nhập tay vì mô hình không vẽ chúng: hệ số để null cho tới khi kỹ sư (Cường) điền có nguồn.",
+  "aggregates": {
+    "concrete_volume_m3": {
+      "label": "Thể tích bê tông kết cấu",
+      "select": {"ifc_class": ["IfcFooting", "IfcColumn", "IfcBeam", "IfcSlab", "IfcStair", "IfcStairFlight", "IfcMember"]},
+      "field": "volume_m3",
+      "aggregation": "sum",
+      "assumption": "Mọi cấu kiện móng, cột, dầm, sàn, cầu thang trong mô hình là bê tông cốt thép đổ tại chỗ (nhà ở thấp tầng)."
+    },
+    "wall_area_m2": {
+      "label": "Diện tích tường (một mặt)",
+      "select": {"ifc_class": ["IfcWall", "IfcWallStandardCase"]},
+      "field": "area_m2",
+      "aggregation": "sum",
+      "assumption": "Diện tích tường thực (đã trừ cửa) của mọi tường trong mô hình, một mặt."
+    },
+    "floor_area_m2": {
+      "label": "Diện tích sàn",
+      "select": {"ifc_class": ["IfcSlab"], "type_key_not_prefix": ["slab/foundation", "slab/roof"]},
+      "field": "area_m2",
+      "aggregation": "sum",
+      "assumption": "Diện tích các sàn không phải sàn móng hay sàn mái."
+    }
+  },
+  "rules": [
+    {"id": "be_tong_mong", "kind": "model", "cost_group": "A1010", "label": "Bê tông móng (TT38 AF.112xx)", "cost_query": {"vi": "Bê tông móng chiều rộng", "en": "Bê tông móng chiều rộng"}, "unit": "m3",
+     "select": {"any_of": [{"ifc_class": ["IfcFooting", "IfcPile"]}, {"ifc_class": ["IfcSlab"], "type_key_prefix": ["slab/foundation"]}]}, "quantity": {"field": "volume_m3", "aggregation": "sum"}},
+    {"id": "be_tong_cot", "kind": "model", "cost_group": "B1010", "label": "Bê tông cột (TT38 AF.122xx)", "cost_query": {"vi": "Bê tông cột tiết diện cột", "en": "Bê tông cột tiết diện cột"}, "unit": "m3",
+     "select": {"ifc_class": ["IfcColumn"]}, "quantity": {"field": "volume_m3", "aggregation": "sum"}},
+    {"id": "be_tong_dam", "kind": "model", "cost_group": "B1010", "label": "Bê tông xà dầm, giằng (TT38 AF.123xx)", "cost_query": {"vi": "Bê tông xà dầm, giằng nhà", "en": "Bê tông xà dầm, giằng nhà"}, "unit": "m3",
+     "select": {"ifc_class": ["IfcBeam"]}, "quantity": {"field": "volume_m3", "aggregation": "sum"}},
+    {"id": "be_tong_san", "kind": "model", "cost_group": "B1010", "label": "Bê tông sàn (TT38 AF.124xx)", "cost_query": {"vi": "Bê tông sàn mái", "en": "Bê tông sàn mái"}, "unit": "m3",
+     "select": {"ifc_class": ["IfcSlab"], "type_key_not_prefix": ["slab/foundation"]}, "quantity": {"field": "volume_m3", "aggregation": "sum"}},
+    {"id": "be_tong_cau_thang", "kind": "model", "cost_group": "C2010", "label": "Bê tông cầu thang (TT38 AF.12610)", "cost_query": {"vi": "Bê tông cầu thang thường", "en": "Bê tông cầu thang thường"}, "unit": "m3",
+     "select": {"ifc_class": ["IfcStair", "IfcStairFlight"]}, "quantity": {"field": "volume_m3", "aggregation": "sum"}},
+    {"id": "xay_tuong_ngoai", "kind": "model", "cost_group": "B2010", "label": "Xây tường ngoài (TT38 AE.2xxxx, gạch theo thiết kế)", "cost_query": {"vi": "Xây tường thẳng gạch", "en": "Xây tường thẳng gạch"}, "unit": "m3",
+     "select": {"ifc_class": ["IfcWall", "IfcWallStandardCase"], "type_key_prefix": ["wall/ext", "wall/gen-exterior"]}, "quantity": {"field": "volume_m3", "aggregation": "sum"}},
+    {"id": "xay_tuong_trong", "kind": "model", "cost_group": "C1010", "label": "Xây tường trong (TT38 AE.2xxxx)", "cost_query": {"vi": "Xây tường thẳng gạch", "en": "Xây tường thẳng gạch"}, "unit": "m3",
+     "select": {"ifc_class": ["IfcWall", "IfcWallStandardCase"], "type_key_not_prefix": ["wall/ext", "wall/gen-exterior"]}, "quantity": {"field": "volume_m3", "aggregation": "sum"}},
+    {"id": "cua_so", "kind": "model", "cost_group": "B2020", "label": "Cửa sổ (theo diện tích, giá theo báo giá)", "cost_query": {"vi": "Lắp dựng cửa", "en": "Lắp dựng cửa"}, "unit": "m2",
+     "select": {"ifc_class": ["IfcWindow"]}, "quantity": {"field": "area_m2", "aggregation": "sum"}},
+    {"id": "cua_di", "kind": "model", "cost_group": "C1020", "label": "Cửa đi (theo diện tích, giá theo báo giá)", "cost_query": {"vi": "Lắp dựng cửa", "en": "Lắp dựng cửa"}, "unit": "m2",
+     "select": {"ifc_class": ["IfcDoor"]}, "quantity": {"field": "area_m2", "aggregation": "sum"}},
+    {"id": "lop_mai", "kind": "model", "cost_group": "B3010", "label": "Lợp mái (TT38 AK.1xxxx, đơn vị 100 m2)", "cost_query": {"vi": "Lợp mái ngói", "en": "Lợp mái ngói"}, "unit": "m2",
+     "select": {"ifc_class": ["IfcRoof"]}, "quantity": {"field": "area_m2", "aggregation": "sum"}},
+    {"id": "lat_nen", "kind": "derived", "cost_group": "C3020", "label": "Lát nền, sàn (TT38 AK.512xx)", "cost_query": {"vi": "Lát nền, sàn tiết diện gạch", "en": "Lát nền, sàn tiết diện gạch"}, "unit": "m2",
+     "formula": "floor_area_m2", "rate": null, "missing": "Diện tích lát lấy bằng diện tích sàn; trừ khu vệ sinh/ban công lát riêng do kỹ sư điều chỉnh."},
+    {"id": "trat_tuong", "kind": "derived", "cost_group": "C3010", "label": "Trát tường (TT38 AK.21xxx, hai mặt)", "cost_query": {"vi": "Trát tường trong chiều dày trát", "en": "Trát tường trong chiều dày trát"}, "unit": "m2",
+     "formula": "wall_area_m2 * 2", "rate": null, "missing": "Giả định trát cả hai mặt mọi tường; tường ốp hoặc để mộc do kỹ sư trừ."},
+    {"id": "cot_thep", "kind": "derived", "cost_group": "B1010", "label": "Cốt thép (TT38 AF.61xxx, tấn)", "cost_query": {"vi": "Cốt thép đường kính cốt thép", "en": "Cốt thép đường kính cốt thép"}, "unit": "kg",
+     "formula": "concrete_volume_m3 * ham_luong_thep_kg_m3", "inputs": {"ham_luong_thep_kg_m3": {"value": null, "unit": "kg/m3", "source": null}}, "rate": null,
+     "missing": "Hàm lượng thép lấy từ bảng thống kê thép của hồ sơ kết cấu (skill thong-ke-thep), không dùng số ước."},
+    {"id": "van_khuon", "kind": "derived", "cost_group": "B1010", "label": "Ván khuôn (TT38 AF.8xxxx, 100 m2)", "cost_query": {"vi": "Ván khuôn", "en": "Ván khuôn"}, "unit": "m2",
+     "formula": "concrete_volume_m3 * he_so_van_khuon_m2_m3", "inputs": {"he_so_van_khuon_m2_m3": {"value": null, "unit": "m2/m3", "source": null}}, "rate": null,
+     "missing": "Diện tích ván khuôn bóc theo bản vẽ (do-boc-loi); hệ số để null tới khi có nguồn."},
+    {"id": "be_tong_lot", "kind": "manual", "cost_group": "A1010", "label": "Bê tông lót móng (TT38 AF.111xx)", "cost_query": {"vi": "Bê tông lót móng chiều rộng", "en": "Bê tông lót móng chiều rộng"}, "unit": "m3"},
+    {"id": "dien_nuoc", "kind": "manual", "cost_group": "D", "label": "Điện, cấp thoát nước (bóc theo bản vẽ MEP)", "unit": "m2"}
+  ]
+}

@@ -3,6 +3,15 @@
 Theo [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/) và [Semantic Versioning](https://semver.org/lang/vi/).
 Trong giai đoạn 0.x, mọi thay đổi lược đồ CSDL có thể phá vỡ; đã triển khai thật thì phải đi qua migration (xem docs/02).
 
+## Chưa phát hành — Kết nối OpenConstruction Design (khởi động lại eos-mcp; bật MCP Design của ERP; không migration)
+Mô hình OCD → khối lượng → bản sửa đổi trên mô-đun Design của ERP → người chấp nhận → dự toán theo mô hình. Chi tiết, thứ tự triển khai: docs/23.
+- `mcp/src/erp.mjs`: 7 công cụ đọc `design_*` (bản sửa đổi, tác động lên dự toán, dự toán theo mô hình) và 4 đề xuất `propose_design_*` đi đường `POST /api/v1/design/mcp` (cùng khóa MCP; ERP cần `OE_DESIGN_MCP_ENABLED=true`, thiếu thì báo rõ thay vì 404). Sửa 4 tên đề xuất sai trong danh sách cho phép. Không tự chèn `project_id` cho `design_get_revision_impact`, `propose_design_revision_decision`.
+- Runner (`runner/ocd.py`, `eos_z2_runner.py`): giai đoạn `ocd_check`, `ocd_publish`, `ocd_tool` bằng `ddc` CLI của OCD (không cửa sổ); tham số đọc từ mô tả việc khi không có scope. Đổi `.ddclink` lấy khóa liên kết ERP (khóa chỉ ở Z2, 600), đẩy `.ddcrev` ở trạng thái chờ người quyết định. Bật bằng `OCD_DDC`, `OCD_ROOTS` trong runner.env.
+- `scripts/issue_runner_token.sh` nhận mã agent (mặc định `ho-so-runner`), dùng cho `do-boc`.
+- `deploy/erp/ocd/vn_nha_o_tt38.json`: bộ quy tắc dự toán theo mô hình cho nhà ở Việt Nam (16 quy tắc, `cost_query` theo tên công tác TT38), đạt bộ kiểm của ERP 20.9.
+- Skill `du-toan-erp` 1.2.0: đọc tác động bản sửa đổi, đề xuất quyết định cho Cường.
+- Kiểm thử: `runner/test/test_ocd.py` (12 ca: IFC → khối lượng, đường dẫn ngoài thư mục cho phép, chưa liên kết thì hỏi người, đổi `.ddclink` và đẩy bản sửa đổi, `.ddclink` của máy chủ lạ, mã hết hạn, mô hình còn lỗi, khóa bị giữ, chỉ công cụ đọc), `mcp/test/erp.test.mjs`.
+
 ## Chưa phát hành — Sửa đường đọc ERP 20.9.0 (khởi động lại eos-mcp; vá 1 dòng ERP trên vps169)
 - ERP 20.9.0 không nhận `X-API-Key` ở route REST dữ liệu: `eos_erp_read` đọc dự án, BOQ, tiến độ, tài liệu qua công cụ chỉ đọc của MCP ERP (`mcpRouteFor`); tham số vẫn qua `cleanQuery`.
 - `eos_erp_costdb` tra giá qua `search_cost_database` của MCP ERP (cần bản vá 1 dòng phía ERP, docs/22).

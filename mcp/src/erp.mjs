@@ -157,10 +157,21 @@ export async function costSearch({ q, region, limit = 20, offset = 0 }) {
 // ---------- MCP của ERP (POST /api/v1/mcp, JSON-RPC 2.0 không giữ phiên, Authorization: Bearer <khóa MCP>) ----------
 // Khóa MCP (scope mcp.access + mcp.propose) KHÔNG gọi được REST; khóa REST không gọi được /mcp: vì vậy có hai khóa riêng.
 // Mọi propose_* của ERP bắt buộc confidence và rationale; project_id để trống thì ERP lấy dự án đang mở trong app, nên máy chủ luôn truyền.
+// Mô-đun Design của ERP (mô hình OpenConstruction Design, docs/23): công cụ đọc design_* chỉ có ở POST /api/v1/design/mcp
+// (cùng khóa MCP; ERP phải bật OE_DESIGN_MCP_ENABLED=true, không thì 404). Đề xuất propose_design_* cũng gửi tới đó.
+export const DESIGN_READ_TOOLS = new Set(['design_get_project', 'design_get_brief', 'design_list_revisions', 'design_get_job', 'design_get_revision_impact', 'design_get_estimate',
+  'design_extract_brief_draft']);
+export const DESIGN_PROPOSE_TOOLS = new Set(['propose_design_brief_values', 'propose_design_revision_decision', 'propose_design_estimate_rules', 'propose_design_generation']);
 export const MCP_READ_TOOLS = new Set(['list_projects', 'get_project_summary', 'get_boq', 'get_schedule', 'get_risk_register', 'get_site_issues_summary', 'get_validation_results',
-  'list_documents', 'list_project_rules', 'check_document_name', 'check_package_completeness', 'find_norm', 'search_cost_database']);   // search_cost_database: cần bản vá 1 dòng ở ERP 20.9.0
+  'list_documents', 'list_project_rules', 'check_document_name', 'check_package_completeness', 'find_norm', 'search_cost_database',   // search_cost_database: cần bản vá 1 dòng ở ERP 20.9.0
+  ...DESIGN_READ_TOOLS]);
 export const MCP_PROPOSE_TOOLS = new Set(['propose_add_boq_position', 'propose_update_boq_position', 'propose_create_task', 'propose_create_rfi', 'propose_create_risk', 'propose_create_punch_item',
-  'propose_shift_schedule_activity', 'propose_update_schedule_progress', 'propose_design_brief_values', 'propose_estimate_rules', 'propose_generation', 'propose_revision_decision']);
+  'propose_shift_schedule_activity', 'propose_update_schedule_progress', ...DESIGN_PROPOSE_TOOLS]);
+// Công cụ không nhận project_id (ERP lấy dự án từ revision_id; lược đồ cấm thuộc tính thừa): máy chủ không tự chèn project_id
+export const READ_NO_PROJECT = new Set(['list_projects', 'design_get_revision_impact']);
+export const PROPOSE_NO_PROJECT = new Set(['propose_design_revision_decision']);
+// Công cụ Design đi đường /api/v1/design/mcp; còn lại /api/v1/mcp/
+export const mcpPath = (name) => (DESIGN_READ_TOOLS.has(name) || DESIGN_PROPOSE_TOOLS.has(name) ? '/api/v1/design/mcp' : '/api/v1/mcp/');
 export function assertMcpTool(name, kind) {
   const set = kind === 'propose' ? MCP_PROPOSE_TOOLS : MCP_READ_TOOLS;
   if (!set.has(name)) throw new ErpError(`Công cụ ERP "${name}" không được phép (${kind === 'propose' ? 'chỉ propose_* trong danh sách' : 'chỉ công cụ đọc'})`, 403);
@@ -176,10 +187,11 @@ export function parseRpc(res) {
   for (const l of lines.reverse()) { try { const j = JSON.parse(l); if (j.result || j.error) return j; } catch { /* bỏ qua */ } }
   throw new ErpError('ERP MCP trả phản hồi không đọc được', 502);
 }
-async function rpc(method, params, session) {
-  const res = await http('POST', `${base()}/api/v1/mcp/`, {
+async function rpc(method, params, session, path = '/api/v1/mcp/') {
+  const res = await http('POST', `${base()}${path}`, {
     'Content-Type': 'application/json', Authorization: `Bearer ${process.env.ERP_MCP_TOKEN}`, ...(session ? { 'Mcp-Session-Id': session } : {}),
   }, JSON.stringify({ jsonrpc: '2.0', id: ++rpcSeq, method, params }));
+  if (res.status === 404 && path !== '/api/v1/mcp/') throw new ErpError('ERP chưa bật MCP của mô-đun Design (OE_DESIGN_MCP_ENABLED=true trong .env của ERP, docs/23)', 503);
   if (!res.ok) throw new ErpError(errMsg(res), res.status);
   return { body: method.startsWith('notifications/') ? null : parseRpc(res), session: res.headers.get('mcp-session-id') || session };
 }
@@ -187,10 +199,11 @@ async function rpc(method, params, session) {
 export async function mcpCall(name, args, kind = 'read') {
   if (!mcpConfigured()) throw new ErpError('Máy chủ MCP chưa cấu hình ERP_MCP_TOKEN (khóa MCP của ERP)', 503);
   assertMcpTool(name, kind);
-  const init = await rpc('initialize', { protocolVersion: '2025-03-26', capabilities: {}, clientInfo: { name: 'eos-hive', version: '0.7.0' } });
+  const path = mcpPath(name);
+  const init = await rpc('initialize', { protocolVersion: '2025-03-26', capabilities: {}, clientInfo: { name: 'eos-hive', version: '0.7.0' } }, undefined, path);
   if (init.body.error) throw new ErpError(`ERP MCP: ${init.body.error.message}`, 502);
-  if (init.session) await rpc('notifications/initialized', {}, init.session).catch(() => {});
-  const { body } = await rpc('tools/call', { name, arguments: args || {} }, init.session);
+  if (init.session) await rpc('notifications/initialized', {}, init.session, path).catch(() => {});
+  const { body } = await rpc('tools/call', { name, arguments: args || {} }, init.session, path);
   if (body.error) throw new ErpError(`ERP MCP: ${String(body.error.message).slice(0, 200)}`, 502);
   const r = body.result || {};
   const texts = (r.content || []).filter((c) => c.type === 'text').map((c) => c.text);
