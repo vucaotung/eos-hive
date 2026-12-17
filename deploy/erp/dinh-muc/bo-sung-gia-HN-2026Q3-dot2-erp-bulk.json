@@ -1,0 +1,714 @@
+[
+ {
+  "resource_key": "name:cân kỹ thuật",
+  "unit_price": "6500",
+  "currency": "VND",
+  "resource_name": "Cân kỹ thuật",
+  "resource_type": "equipment",
+  "unit": "ca"
+ },
+ {
+  "resource_key": "name:máy scaner",
+  "unit_price": "61300",
+  "currency": "VND",
+  "resource_name": "Máy Scaner",
+  "resource_type": "equipment",
+  "unit": "ca"
+ },
+ {
+  "resource_key": "name:máy vẽ ploter",
+  "unit_price": "85000",
+  "currency": "VND",
+  "resource_name": "Máy vẽ Ploter",
+  "resource_type": "equipment",
+  "unit": "ca"
+ },
+ {
+  "resource_key": "name:xi lò cao s95",
+  "unit_price": "1211",
+  "currency": "VND",
+  "resource_name": "Xi lò cao S95",
+  "resource_type": "material",
+  "unit": "kg"
+ },
+ {
+  "resource_key": "name:máy khoan gk-250 hoặc loại tương tự",
+  "unit_price": "143900",
+  "currency": "VND",
+  "resource_name": "Máy khoan GK-250 hoặc loại tương tự",
+  "resource_type": "equipment",
+  "unit": "ca"
+ },
+ {
+  "resource_key": "name:tàu kéo 1200 cv",
+  "unit_price": "12472950",
+  "currency": "VND",
+  "resource_name": "Tàu kéo 1200 cv",
+  "resource_type": "equipment",
+  "unit": "ca"
+ },
+ {
+  "resource_key": "name:que hàn than",
+  "unit_price": "25000",
+  "currency": "VND",
+  "resource_name": "Que hàn than",
+  "resource_type": "material",
+  "unit": "kg"
+ },
+ {
+  "resource_key": "name:máy khoan xy-3 hoặc loại tương tự",
+  "unit_price": "222600",
+  "currency": "VND",
+  "resource_name": "Máy khoan XY-3 hoặc loại tương tự",
+  "resource_type": "equipment",
+  "unit": "ca"
+ },
+ {
+  "resource_key": "name:cầu dao",
+  "unit_price": "50000",
+  "currency": "VND",
+  "resource_name": "Cầu dao",
+  "resource_type": "material",
+  "unit": "bộ"
+ },
+ {
+  "resource_key": "name:ống khoan (cần khoan)",
+  "unit_price": "19000",
+  "currency": "VND",
+  "resource_name": "Ống khoan (cần khoan)",
+  "resource_type": "material",
+  "unit": "cái"
+ },
+ {
+  "resource_key": "name:máy đo hệ số dẫn nhiệt",
+  "unit_price": "6500",
+  "currency": "VND",
+  "resource_name": "Máy đo hệ số dẫn nhiệt",
+  "resource_type": "equipment",
+  "unit": "ca"
+ },
+ {
+  "resource_key": "name:bộ choòng nón xoay- loại t",
+  "unit_price": "1125000",
+  "currency": "VND",
+  "resource_name": "Bộ choòng nón xoay- loại T",
+  "resource_type": "material",
+  "unit": "bộ"
+ },
+ {
+  "resource_key": "name:bộ choòng nón xoay- loại k",
+  "unit_price": "1125000",
+  "currency": "VND",
+  "resource_name": "Bộ choòng nón xoay- loại K",
+  "resource_type": "material",
+  "unit": "bộ"
+ },
+ {
+  "resource_key": "name:đá dăm 4x6cm",
+  "unit_price": "379318",
+  "currency": "VND",
+  "resource_name": "Đá dăm 4x6cm",
+  "resource_type": "material",
+  "unit": "m3"
+ },
+ {
+  "resource_key": "name:sơn trắng+đỏ",
+  "unit_price": "156960",
+  "currency": "VND",
+  "resource_name": "Sơn trắng+đỏ",
+  "resource_type": "material",
+  "unit": "kg"
+ },
+ {
+  "resource_key": "name:sơn đỏ + trắng",
+  "unit_price": "156960",
+  "currency": "VND",
+  "resource_name": "Sơn đỏ + trắng",
+  "resource_type": "material",
+  "unit": "kg"
+ },
+ {
+  "resource_key": "name:cần cẩu 500t",
+  "unit_price": "28827150",
+  "currency": "VND",
+  "resource_name": "Cần cẩu 500T",
+  "resource_type": "equipment",
+  "unit": "ca"
+ },
+ {
+  "resource_key": "name:tàu hút 1200 cv (hoặc tương tự)",
+  "unit_price": "48341400",
+  "currency": "VND",
+  "resource_name": "Tàu hút 1200 cv (hoặc tương tự)",
+  "resource_type": "equipment",
+  "unit": "ca"
+ },
+ {
+  "resource_key": "name:tàu hút bụng tự hành 5945cv (hoặc tương tự)",
+  "unit_price": "205102400",
+  "currency": "VND",
+  "resource_name": "Tàu hút bụng tự hành 5945cv (hoặc tương tự)",
+  "resource_type": "equipment",
+  "unit": "ca"
+ },
+ {
+  "resource_key": "name:cần đèn",
+  "unit_price": "1830000",
+  "currency": "VND",
+  "resource_name": "Cần đèn",
+  "resource_type": "material",
+  "unit": "bộ"
+ },
+ {
+  "resource_key": "name:máy khuấy bằng từ",
+  "unit_price": "7900",
+  "currency": "VND",
+  "resource_name": "Máy khuấy bằng từ",
+  "resource_type": "equipment",
+  "unit": "ca"
+ },
+ {
+  "resource_key": "name:máy phát điện 5kw",
+  "unit_price": "603500",
+  "currency": "VND",
+  "resource_name": "Máy phát điện 5kW",
+  "resource_type": "equipment",
+  "unit": "ca"
+ },
+ {
+  "resource_key": "name:hộp nhựa đựng mẫu (400x400x400) mm",
+  "unit_price": "50000",
+  "currency": "VND",
+  "resource_name": "Hộp nhựa đựng mẫu (400x400x400) mm",
+  "resource_type": "material",
+  "unit": "cái"
+ },
+ {
+  "resource_key": "name:ắc quy (12v x 2) + (6v x 1)",
+  "unit_price": "563000",
+  "currency": "VND",
+  "resource_name": "Ắc quy (12V x 2) + (6V x 1)",
+  "resource_type": "material",
+  "unit": "bộ"
+ },
+ {
+  "resource_key": "name:cáp thép ϕ 6 - ϕ 8mm",
+  "unit_price": "5300",
+  "currency": "VND",
+  "resource_name": "Cáp thép ϕ 6 - ϕ 8mm",
+  "resource_type": "material",
+  "unit": "m"
+ },
+ {
+  "resource_key": "name:tà vẹt sắt",
+  "unit_price": "375000",
+  "currency": "VND",
+  "resource_name": "Tà vẹt sắt",
+  "resource_type": "material",
+  "unit": "cái"
+ },
+ {
+  "resource_key": "name:tăng đơ φ38mm, l=5-7m",
+  "unit_price": "360000",
+  "currency": "VND",
+  "resource_name": "Tăng đơ Φ38mm, L=5-7m",
+  "resource_type": "material",
+  "unit": "cái"
+ },
+ {
+  "resource_key": "name:bông thuỷ tinh dày 50mm",
+  "unit_price": "26000",
+  "currency": "VND",
+  "resource_name": "Bông thuỷ tinh dày 50mm",
+  "resource_type": "material",
+  "unit": "m2"
+ },
+ {
+  "resource_key": "name:lưới cắt d350",
+  "unit_price": "1535000",
+  "currency": "VND",
+  "resource_name": "Lưới cắt D350",
+  "resource_type": "material",
+  "unit": "cái"
+ },
+ {
+  "resource_key": "name:cần cẩu 180t",
+  "unit_price": "10542150",
+  "currency": "VND",
+  "resource_name": "Cần cẩu 180T",
+  "resource_type": "equipment",
+  "unit": "ca"
+ },
+ {
+  "resource_key": "name:giấy nháp thô",
+  "unit_price": "5700",
+  "currency": "VND",
+  "resource_name": "Giấy nháp thô",
+  "resource_type": "material",
+  "unit": "m2"
+ },
+ {
+  "resource_key": "name:giấy nháp mịn",
+  "unit_price": "16000",
+  "currency": "VND",
+  "resource_name": "Giấy nháp mịn",
+  "resource_type": "material",
+  "unit": "m2"
+ },
+ {
+  "resource_key": "name:đá 2 x 4",
+  "unit_price": "436364",
+  "currency": "VND",
+  "resource_name": "Đá 2 x 4",
+  "resource_type": "material",
+  "unit": "m3"
+ },
+ {
+  "resource_key": "name:hỗn hợp chất kết dính polime pt2a2",
+  "unit_price": "25000",
+  "currency": "VND",
+  "resource_name": "Hỗn hợp chất kết dính Polime PT2A2",
+  "resource_type": "material",
+  "unit": "kg"
+ },
+ {
+  "resource_key": "name:thép tròn φ≤18",
+  "unit_price": "15300",
+  "currency": "VND",
+  "resource_name": "Thép tròn Φ≤18",
+  "resource_type": "material",
+  "unit": "kg"
+ },
+ {
+  "resource_key": "name:máy bơm nước 2,8kw",
+  "unit_price": "23100",
+  "currency": "VND",
+  "resource_name": "Máy bơm nước 2,8kW",
+  "resource_type": "equipment",
+  "unit": "ca"
+ },
+ {
+  "resource_key": "name:sơn mầu",
+  "unit_price": "156960",
+  "currency": "VND",
+  "resource_name": "Sơn mầu",
+  "resource_type": "material",
+  "unit": "kg"
+ },
+ {
+  "resource_key": "name:bộ xạc ắcquy",
+  "unit_price": "563000",
+  "currency": "VND",
+  "resource_name": "Bộ xạc ắcquy",
+  "resource_type": "material",
+  "unit": "bộ"
+ },
+ {
+  "resource_key": "name:hộp nhựa đựng mẫu (400x400x400)mm",
+  "unit_price": "50000",
+  "currency": "VND",
+  "resource_name": "Hộp nhựa đựng mẫu (400x400x400)mm",
+  "resource_type": "material",
+  "unit": "cái"
+ },
+ {
+  "resource_key": "name:bộ nén ngang ga hoặc tương tự",
+  "unit_price": "450400",
+  "currency": "VND",
+  "resource_name": "Bộ nén ngang GA hoặc tương tự",
+  "resource_type": "equipment",
+  "unit": "ca"
+ },
+ {
+  "resource_key": "name:đá dăm 1x2",
+  "unit_price": "387046",
+  "currency": "VND",
+  "resource_name": "Đá dăm 1x2",
+  "resource_type": "material",
+  "unit": "m3"
+ },
+ {
+  "resource_key": "name:thanh giằng sắt và phụ kiện",
+  "unit_price": "44000",
+  "currency": "VND",
+  "resource_name": "Thanh giằng sắt và phụ kiện",
+  "resource_type": "material",
+  "unit": "bộ"
+ },
+ {
+  "resource_key": "name:cano 23 cv",
+  "unit_price": "697800",
+  "currency": "VND",
+  "resource_name": "Cano 23 cv",
+  "resource_type": "equipment",
+  "unit": "ca"
+ },
+ {
+  "resource_key": "name:cần cẩu 10 t phục vụ đầm chùm",
+  "unit_price": "2975000",
+  "currency": "VND",
+  "resource_name": "Cần cẩu 10 t phục vụ đầm chùm",
+  "resource_type": "equipment",
+  "unit": "ca"
+ },
+ {
+  "resource_key": "name:thép tròn φ6",
+  "unit_price": "15300",
+  "currency": "VND",
+  "resource_name": "Thép tròn Φ6",
+  "resource_type": "material",
+  "unit": "kg"
+ },
+ {
+  "resource_key": "name:thép tròn φ > 18",
+  "unit_price": "15300",
+  "currency": "VND",
+  "resource_name": "Thép tròn Φ > 18",
+  "resource_type": "material",
+  "unit": "kg"
+ },
+ {
+  "resource_key": "name:lưới thép không gỉ",
+  "unit_price": "14000",
+  "currency": "VND",
+  "resource_name": "Lưới thép không gỉ",
+  "resource_type": "material",
+  "unit": "m2"
+ },
+ {
+  "resource_key": "name:giấy ráp số 0",
+  "unit_price": "700",
+  "currency": "VND",
+  "resource_name": "Giấy ráp số 0",
+  "resource_type": "material",
+  "unit": "tờ"
+ },
+ {
+  "resource_key": "name:máy khoan 1kw",
+  "unit_price": "23700",
+  "currency": "VND",
+  "resource_name": "Máy khoan 1kW",
+  "resource_type": "equipment",
+  "unit": "ca"
+ },
+ {
+  "resource_key": "name:cần cẩu 200t",
+  "unit_price": "18028900",
+  "currency": "VND",
+  "resource_name": "Cần cẩu 200T",
+  "resource_type": "equipment",
+  "unit": "ca"
+ },
+ {
+  "resource_key": "name:máy hàn điện 50kw",
+  "unit_price": "736600",
+  "currency": "VND",
+  "resource_name": "Máy hàn điện 50kW",
+  "resource_type": "equipment",
+  "unit": "ca"
+ },
+ {
+  "resource_key": "name:pa lăng 1t",
+  "unit_price": "482850",
+  "currency": "VND",
+  "resource_name": "Pa lăng 1T",
+  "resource_type": "equipment",
+  "unit": "ca"
+ },
+ {
+  "resource_key": "name:máy tiện 4,5 kw",
+  "unit_price": "613900",
+  "currency": "VND",
+  "resource_name": "Máy tiện 4,5 kW",
+  "resource_type": "equipment",
+  "unit": "ca"
+ },
+ {
+  "resource_key": "name:amoni cacbonnat ((nh4)2co3)",
+  "unit_price": "131000",
+  "currency": "VND",
+  "resource_name": "Amoni cacbonnat ((NH4)2CO3)",
+  "resource_type": "material",
+  "unit": "kg"
+ },
+ {
+  "resource_key": "name:máy kéo, nén thuỷ lực 125 tấn",
+  "unit_price": "44275",
+  "currency": "VND",
+  "resource_name": "Máy kéo, nén thuỷ lực 125 tấn",
+  "resource_type": "equipment",
+  "unit": "ca"
+ },
+ {
+  "resource_key": "name:axit clohydric (hcl) 1n",
+  "unit_price": "79000",
+  "currency": "VND",
+  "resource_name": "Axit Clohydric (HCl) 1N",
+  "resource_type": "material",
+  "unit": "lít"
+ },
+ {
+  "resource_key": "name:máy khoan cầm tay",
+  "unit_price": "18350",
+  "currency": "VND",
+  "resource_name": "Máy khoan cầm tay",
+  "resource_type": "equipment",
+  "unit": "ca"
+ },
+ {
+  "resource_key": "name:cối chế mẫu nhỏ kt 101,6x116,43mm",
+  "unit_price": "88000",
+  "currency": "VND",
+  "resource_name": "Cối chế mẫu nhỏ KT 101,6x116,43mm",
+  "resource_type": "material",
+  "unit": "bộ"
+ },
+ {
+  "resource_key": "name:thanh giằng sắt 25 và phụ kiện",
+  "unit_price": "44000",
+  "currency": "VND",
+  "resource_name": "Thanh giằng sắt 25 và phụ kiện",
+  "resource_type": "material",
+  "unit": "bộ"
+ },
+ {
+  "resource_key": "name:thuốc nổ anômít",
+  "unit_price": "48000",
+  "currency": "VND",
+  "resource_name": "Thuốc nổ anômít",
+  "resource_type": "material",
+  "unit": "kg"
+ },
+ {
+  "resource_key": "name:kíp điện visai",
+  "unit_price": "14000",
+  "currency": "VND",
+  "resource_name": "Kíp điện visai",
+  "resource_type": "material",
+  "unit": "cái"
+ },
+ {
+  "resource_key": "name:máy xuyên tĩnh gouđa hoặc loại tương tự",
+  "unit_price": "462300",
+  "currency": "VND",
+  "resource_name": "Máy xuyên tĩnh Gouđa hoặc loại tương tự",
+  "resource_type": "equipment",
+  "unit": "ca"
+ },
+ {
+  "resource_key": "name:máy xuyên động ra-50 hoặc tương tự",
+  "unit_price": "57200",
+  "currency": "VND",
+  "resource_name": "Máy xuyên động RA-50 hoặc tương tự",
+  "resource_type": "equipment",
+  "unit": "ca"
+ },
+ {
+  "resource_key": "name:ống tổ ống dài 1m",
+  "unit_price": "125000",
+  "currency": "VND",
+  "resource_name": "Ống tổ ống dài 1m",
+  "resource_type": "material",
+  "unit": "ống"
+ },
+ {
+  "resource_key": "name:ống múc nước dài 2m",
+  "unit_price": "125000",
+  "currency": "VND",
+  "resource_name": "Ống múc nước dài 2m",
+  "resource_type": "material",
+  "unit": "cái"
+ },
+ {
+  "resource_key": "name:máy phát điện 2,5 kw",
+  "unit_price": "603500",
+  "currency": "VND",
+  "resource_name": "Máy phát điện 2,5 kW",
+  "resource_type": "equipment",
+  "unit": "ca"
+ },
+ {
+  "resource_key": "name:sắt tròn ϕ 14",
+  "unit_price": "16000",
+  "currency": "VND",
+  "resource_name": "Sắt tròn ϕ 14",
+  "resource_type": "material",
+  "unit": "kg"
+ },
+ {
+  "resource_key": "name:tàu hút công suất 280cv",
+  "unit_price": "37949900",
+  "currency": "VND",
+  "resource_name": "Tàu hút công suất 280cv",
+  "resource_type": "equipment",
+  "unit": "ca"
+ },
+ {
+  "resource_key": "name:tàu hút công suất 400cv",
+  "unit_price": "37949900",
+  "currency": "VND",
+  "resource_name": "Tàu hút công suất 400cv",
+  "resource_type": "equipment",
+  "unit": "ca"
+ },
+ {
+  "resource_key": "name:ống pvc ɸ200mm",
+  "unit_price": "362300",
+  "currency": "VND",
+  "resource_name": "Ống PVC ɸ200mm",
+  "resource_type": "material",
+  "unit": "m"
+ },
+ {
+  "resource_key": "name:tàu hút bụng tự hành công suất 1390 cv (hoặc tương tự)",
+  "unit_price": "56875200",
+  "currency": "VND",
+  "resource_name": "Tàu hút bụng tự hành công suất 1390 cv (hoặc tương tự)",
+  "resource_type": "equipment",
+  "unit": "ca"
+ },
+ {
+  "resource_key": "name:tàu hút bụng tự hành công suất 5945 cv (hoặc tương tự)",
+  "unit_price": "205102400",
+  "currency": "VND",
+  "resource_name": "Tàu hút bụng tự hành công suất 5945 cv (hoặc tương tự)",
+  "resource_type": "equipment",
+  "unit": "ca"
+ },
+ {
+  "resource_key": "name:máy dầm dùi 1,5kw",
+  "unit_price": "504800",
+  "currency": "VND",
+  "resource_name": "Máy dầm dùi 1,5kW",
+  "resource_type": "material",
+  "unit": "ca"
+ },
+ {
+  "resource_key": "name:cột chống thép hình",
+  "unit_price": "20000",
+  "currency": "VND",
+  "resource_name": "Cột chống thép hình",
+  "resource_type": "material",
+  "unit": "kg"
+ },
+ {
+  "resource_key": "name:fibrôximăng",
+  "unit_price": "19000",
+  "currency": "VND",
+  "resource_name": "Fibrôximăng",
+  "resource_type": "material",
+  "unit": "m2"
+ },
+ {
+  "resource_key": "name:ngói mũi hài",
+  "unit_price": "25250",
+  "currency": "VND",
+  "resource_name": "Ngói mũi hài",
+  "resource_type": "material",
+  "unit": "viên"
+ },
+ {
+  "resource_key": "name:thép mạ kẽm u52 dày 0,52mm",
+  "unit_price": "12500",
+  "currency": "VND",
+  "resource_name": "Thép mạ kẽm U52 dày 0,52mm",
+  "resource_type": "material",
+  "unit": "m"
+ },
+ {
+  "resource_key": "name:tấm thạch cao, dày 9mm",
+  "unit_price": "54000",
+  "currency": "VND",
+  "resource_name": "Tấm thạch cao, dày 9mm",
+  "resource_type": "material",
+  "unit": "m2"
+ },
+ {
+  "resource_key": "name:thép tròn d10mm",
+  "unit_price": "15300",
+  "currency": "VND",
+  "resource_name": "Thép tròn D10mm",
+  "resource_type": "material",
+  "unit": "kg"
+ },
+ {
+  "resource_key": "name:máy cắt khe tạo nhám 75 cv",
+  "unit_price": "12926300",
+  "currency": "VND",
+  "resource_name": "Máy cắt khe tạo nhám 75 cv",
+  "resource_type": "equipment",
+  "unit": "ca"
+ },
+ {
+  "resource_key": "name:bánh xoay nhựa d345x480mm",
+  "unit_price": "32000",
+  "currency": "VND",
+  "resource_name": "Bánh xoay nhựa D345x480mm",
+  "resource_type": "material",
+  "unit": "cái"
+ },
+ {
+  "resource_key": "name:quạt ốp trần",
+  "unit_price": "435000",
+  "currency": "VND",
+  "resource_name": "Quạt ốp trần",
+  "resource_type": "material",
+  "unit": "cái"
+ },
+ {
+  "resource_key": "name:thùng đun nước nóng kiểu liên tục",
+  "unit_price": "2500000",
+  "currency": "VND",
+  "resource_name": "Thùng đun nước nóng kiểu liên tục",
+  "resource_type": "material",
+  "unit": "bộ"
+ },
+ {
+  "resource_key": "name:gỗ hộp nhóm 4",
+  "unit_price": "2600000",
+  "currency": "VND",
+  "resource_name": "Gỗ hộp nhóm 4",
+  "resource_type": "material",
+  "unit": "m3"
+ },
+ {
+  "resource_key": "name:axit axetic (ch3coo)",
+  "unit_price": "125000",
+  "currency": "VND",
+  "resource_name": "Axit axetic (CH3COO)",
+  "resource_type": "material",
+  "unit": "lít"
+ },
+ {
+  "resource_key": "name:keo dán silicon",
+  "unit_price": "31000",
+  "currency": "VND",
+  "resource_name": "Keo dán silicon",
+  "resource_type": "material",
+  "unit": "hộp"
+ },
+ {
+  "resource_key": "name:hộp gỗ 2 ngăn dài 1m",
+  "unit_price": "130000",
+  "currency": "VND",
+  "resource_name": "Hộp gỗ 2 ngăn dài 1m",
+  "resource_type": "material",
+  "unit": "hộp"
+ },
+ {
+  "resource_key": "name:gỗ kê, sàn công tác",
+  "unit_price": "2600000",
+  "currency": "VND",
+  "resource_name": "Gỗ kê, sàn công tác",
+  "resource_type": "material",
+  "unit": "m3"
+ },
+ {
+  "resource_key": "name:trụ (bt đúc sẵn) 150x320x720",
+  "unit_price": "71000",
+  "currency": "VND",
+  "resource_name": "Trụ (BT đúc sẵn) 150x320x720",
+  "resource_type": "material",
+  "unit": "cái"
+ }
+]
