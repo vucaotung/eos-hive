@@ -1,0 +1,8 @@
+# Phụ thuộc của cad2ifc (Python 3.10–3.12). Cố định bản để chạy lại ra cùng kết quả.
+ezdxf==1.4.5
+ifcopenshell==0.9.0.post1
+shapely==2.2.0
+pyyaml>=6
+numpy>=1.26
+pillow>=11
+matplotlib>=3.8
