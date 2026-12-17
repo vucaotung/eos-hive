@@ -11,7 +11,7 @@ metadata:
 
 # Kế hoạch nghiệm thu và danh mục BBNT
 
-Kế hoạch nghiệm thu trả lời trước khi làm: **việc nào phải nghiệm thu, ở đâu, theo thứ tự nào, lấy mẫu gì, dự kiến khi nào**. Áp dụng toàn bộ `xd-nguyen-tac-chung` (cả `references/sua-sai-sot-ho-so.md`). Dựng lại từ bộ "Lập danh mục BBNT" Tùng chia sẻ (12/2026), đổi mục đích thành kế hoạch trước thi công và theo dõi thực tế.
+Kế hoạch nghiệm thu trả lời trước khi làm: **việc nào phải nghiệm thu, ở đâu, theo thứ tự nào, lấy mẫu gì, dự kiến khi nào**. Áp dụng toàn bộ `xd-nguyen-tac-chung` (cả tệp tham chiếu `sua-sai-sot-ho-so.md` của skill đó). Dựng lại từ bộ "Lập danh mục BBNT" Tùng chia sẻ (12/2026), đổi mục đích thành kế hoạch trước thi công và theo dõi thực tế.
 
 ## Giới hạn tuyệt đối
 - **Kế hoạch ≠ hồ sơ.** Cột *Ngày dự kiến* do bạn đề xuất; cột *Ngày thực tế* chỉ điền từ bằng chứng (nhật ký, biên bản đã ký, phiếu lấy mẫu, phiếu giao hàng). Không có bằng chứng thì để trống và đánh dấu "chưa có bằng chứng".
@@ -27,7 +27,7 @@ Kế hoạch nghiệm thu trả lời trước khi làm: **việc nào phải ng
    - Khu đô thị, khu công nghiệp, cụm dân cư: `references/quy-trinh-ha-tang-ky-thuat.md`
    - Hỗn hợp: từng hạng mục theo quy trình của nó, một trục thời gian chung.
 2. **Khung đầu việc**: từ BOQ, bản vẽ, chỉ dẫn kỹ thuật, lập danh sách nghiệm thu vật liệu đầu vào và nghiệm thu công việc theo trình tự thi công của quy trình; mỗi đầu việc có mã nhóm (TRACDAC, DAODAT, DAPDAT, VANKHUON, COTTHEP, BETONG, XAYGACH, TRAT, LANG_LAT, OP, CHONGTHAM, SON, MEP, PCCC, CPDD, BTN…), tiêu chuẩn áp dụng **lấy từ danh mục tiêu chuẩn của dự án** (bảng ở quy trình chỉ là gợi ý), quy tắc lấy mẫu.
-3. **Ma trận đầu việc × vùng** (sheet 1 của mẫu): ô nào vùng không có đầu việc thì để trống. Vật liệu đầu vào xếp trước công việc dùng nó (đủ thời gian thí nghiệm, bảng ở `kiem-tra-ho-so-chat-luong/references/du-lieu-tham-chieu.md` mục 2).
+3. **Ma trận đầu việc × vùng** (sheet 1 của mẫu): ô nào vùng không có đầu việc thì để trống. Vật liệu đầu vào xếp trước công việc dùng nó (đủ thời gian thí nghiệm, bảng ở tệp tham chiếu `du-lieu-tham-chieu.md` mục 2 của skill `kiem-tra-ho-so-chat-luong`).
 4. **Lịch dự kiến**: theo tiến độ (ERP `eos_erp_read` `schedule_activities` nếu có), các khoảng trễ kỹ thuật bắt buộc của quy trình, lịch nghỉ, dự báo/thống kê thời tiết (công tác ngoài trời nhạy mưa: đổ bê tông lộ thiên, lu lèn, BTN, sơn ngoài, chống thấm lộ thiên). Cùng ngày nhiều biên bản cùng người ký thì đề xuất giờ cách nhau hợp lý trong giờ hành chính. Đây là lịch đề xuất; dời lịch dự kiến là được (S2).
 5. **Danh mục chi tiết** (sheet 2): mỗi ô có ngày ở sheet 1 thành một dòng (liên kết công thức), thêm giờ dự kiến, ngày lấy mẫu dự kiến, mác/độ chặt, khối lượng dự kiến, tiêu chuẩn, và các cột thực tế: ngày giờ thực tế, số biên bản đã ký, nguồn bằng chứng, trạng thái (Kế hoạch / Đã nghiệm thu / Trễ / Chưa có bằng chứng).
 6. **Tự kiểm** trước khi trình: (a) vật liệu trước công việc; (b) trình tự và hold point; (c) giờ dự kiến không chồng cho cùng người ký; (d) tiêu chuẩn đúng loại và còn hiệu lực ở ngày dự kiến; (e) không có ngày dự kiến rơi vào ngày nghỉ; (f) không có ô "thực tế" nào thiếu nguồn.

@@ -18,7 +18,7 @@ Câu hỏi cho mọi bước thi công: **cái gì sẽ bị chôn, phủ, che l
 - Không cho phép thi công tiếp. Điều kiện chưa xác minh trước khi che khuất được nêu là **rủi ro dừng thi công**, không phải gợi ý.
 - Chỉ dựa trên bằng chứng: bản vẽ được phép thi công, nhật ký, phiếu thí nghiệm, ảnh có ngày giờ và vị trí, biên bản. Không có bằng chứng thì ghi "chưa có bằng chứng", không suy ra là đã làm.
 - Không tự đổi tiến độ hay khối lượng.
-- Việc **đã bị che khuất mà chưa có biên bản**: không soạn biên bản ghi lùi ngày. Đề xuất chủ đầu tư cho kiểm tra, thí nghiệm, kiểm định phần đó rồi nghiệm thu với ngày thật (K2 trong `xd-nguyen-tac-chung/references/sua-sai-sot-ho-so.md`).
+- Việc **đã bị che khuất mà chưa có biên bản**: không soạn biên bản ghi lùi ngày. Đề xuất chủ đầu tư cho kiểm tra, thí nghiệm, kiểm định phần đó rồi nghiệm thu với ngày thật (K2 trong tệp tham chiếu `sua-sai-sot-ho-so.md` của skill `xd-nguyen-tac-chung`).
 - Giám sát phải nghiệm thu hoặc trả lời bằng văn bản trong 24 giờ kể từ khi nhận đề nghị (Điều 22 NĐ 207/2026/NĐ-CP). Quá hạn mà chưa có biên bản: soạn văn bản báo chủ đầu tư và mục nhật ký, **vẫn không che khuất**.
 
 ## Quy trình
