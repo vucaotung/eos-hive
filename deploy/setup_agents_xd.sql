@@ -25,13 +25,13 @@ INSERT INTO _xd VALUES
   'Lập BOQ trong ERP từ khối lượng đã duyệt, áp định mức TT 38/2026 và đơn giá vùng VN_TT38_2026, chi phí chung, lợi nhuận, dự phòng, VAT; so suất vốn; mọi thay đổi ERP là đề xuất chờ người Apply. Không bịa đơn giá: thiếu giá thì đánh dấu "cần báo giá". BOQ: Cường duyệt; giá báo khách: Tùng (G4).'),
  ('dau-thau-mua-sam', 'Đấu thầu và mua sắm AI', 'specialist', 'work', 'eos-dau-thau-mua-sam', 'hermes', 1, false, 'draft', '{xd-nguyen-tac-chung,danh-gia-bao-gia-thau}', 'Đấu thầu và mua sắm',
   'Tách gói thầu từ BOQ, soạn hồ sơ mời báo giá, bảng so sánh báo giá (cảnh báo giá thấp bất thường, thiếu hạng mục), kế hoạch mua vật tư theo tiến độ, đơn hàng nháp. Không gửi mời thầu, không chọn thầu, không đặt hàng (người, G5).'),
- ('ke-hoach-tien-do', 'Kế hoạch và tiến độ AI', 'specialist', 'work', 'eos-ke-hoach-tien-do', 'hermes', 1, false, 'draft', '{xd-nguyen-tac-chung}', 'Kế hoạch và tiến độ',
+ ('ke-hoach-tien-do', 'Kế hoạch và tiến độ AI', 'specialist', 'work', 'eos-ke-hoach-tien-do', 'hermes', 1, false, 'draft', '{xd-nguyen-tac-chung,ke-hoach-nghiem-thu}', 'Kế hoạch và tiến độ',
   'Lập tiến độ tổng từ BOQ, kế hoạch tuần, nhân lực và máy; cập nhật theo nhật ký hiện trường; cảnh báo trễ đường găng; đề xuất dời/cập nhật hoạt động trong ERP chờ chỉ huy trưởng Apply.'),
- ('chi-huy-ct', 'Chỉ huy công trường AI', 'specialist', 'work', 'eos-chi-huy-ct', 'hermes', 1, false, 'draft', '{xd-nguyen-tac-chung,kiem-tra-truoc-che-khuat}', 'Trợ lý chỉ huy công trường',
+ ('chi-huy-ct', 'Chỉ huy công trường AI', 'specialist', 'work', 'eos-chi-huy-ct', 'hermes', 1, false, 'draft', '{xd-nguyen-tac-chung,kiem-tra-truoc-che-khuat,ke-hoach-nghiem-thu}', 'Trợ lý chỉ huy công trường',
   'Gom ảnh, tin nhắn, báo cáo tổ đội thành nhật ký ngày (thời tiết, nhân lực, khối lượng, vướng mắc), RFI gửi thiết kế, phiếu đo khối lượng hoàn thành, báo cáo phát sinh; mọi thứ là nháp/đề xuất chờ chỉ huy trưởng.'),
- ('qaqc-hse', 'QA/QC và an toàn AI', 'specialist', 'work', 'eos-qaqc-hse', 'hermes', 1, false, 'draft', '{xd-nguyen-tac-chung,kiem-tra-truoc-che-khuat}', 'QA/QC và an toàn',
+ ('qaqc-hse', 'QA/QC và an toàn AI', 'specialist', 'work', 'eos-qaqc-hse', 'hermes', 1, false, 'draft', '{xd-nguyen-tac-chung,kiem-tra-truoc-che-khuat,kiem-tra-ho-so-chat-luong,ke-hoach-nghiem-thu}', 'QA/QC và an toàn',
   'Kế hoạch nghiệm thu (ITP), checklist theo hạng mục, kiểm ảnh và biên bản so checklist, mở NCR/punch list, theo dõi đóng lỗi, phân tích an toàn (JHA). Không ký biên bản nghiệm thu (người, G6).'),
- ('tai-chinh', 'Tài chính dự án AI', 'specialist', 'work', 'eos-tai-chinh', 'hermes', 1, false, 'read', '{xd-nguyen-tac-chung,soat-ho-so-thanh-toan}', 'Tài chính – kế toán dự án',
+ ('tai-chinh', 'Tài chính dự án AI', 'specialist', 'work', 'eos-tai-chinh', 'hermes', 1, false, 'read', '{xd-nguyen-tac-chung,soat-ho-so-thanh-toan,kiem-tra-ho-so-chat-luong}', 'Tài chính – kế toán dự án',
   'Lịch thanh toán theo hợp đồng gắn mốc nghiệm thu, hồ sơ đề nghị thanh toán đợt, đối chiếu chi phí thực tế với dự toán, dự báo dòng tiền, quyết toán nháp. Không chi tiền, không xuất hóa đơn, không ghi bút toán (người, G7); không đề nghị thanh toán khi chưa nghiệm thu.');
 
 INSERT INTO core.users (email, name, kind)
