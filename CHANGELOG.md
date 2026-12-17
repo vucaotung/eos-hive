@@ -3,6 +3,14 @@
 Theo [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/) và [Semantic Versioning](https://semver.org/lang/vi/).
 Trong giai đoạn 0.x, mọi thay đổi lược đồ CSDL có thể phá vỡ; đã triển khai thật thì phải đi qua migration (xem docs/02).
 
+## Chưa phát hành — Skill hồ sơ chất lượng và kế hoạch nghiệm thu (chưa cài lên máy)
+Từ 5 thư mục Drive Tùng gửi 17/12 (danh mục BBNT, kiểm tra HSCL, mẫu HĐ dịch vụ hồ sơ, đọc hồ sơ dân dụng và giao thông). Nội dung viết lại, không chép nguyên văn; cập nhật theo Luật Xây dựng 135/2025/QH15, NĐ 207/2026/NĐ-CP (thay NĐ 06/2021), TT 32/2026/TT-BXD. Không đưa vào agent các điều khoản kiểu ký hộ, sửa nhật ký cho khớp hồ sơ, mua chứng chỉ/hóa đơn.
+- Skill mới `kiem-tra-ho-so-chat-luong` 1.0.0 (tiêu chí T1–T8, dữ liệu tham chiếu, mẫu Excel báo cáo lỗi) cho qaqc-hse, tai-chinh.
+- Skill mới `ke-hoach-nghiem-thu` 1.0.0 (kế hoạch nghiệm thu và lấy mẫu TRƯỚC khi làm; quy trình dân dụng, giao thông, hạ tầng; mẫu Excel danh mục BBNT) cho qaqc-hse, chi-huy-ct, ke-hoach-tien-do.
+- `xd-nguyen-tac-chung` 1.1.0: căn cứ pháp lý 2026; quy tắc sửa sai sót hồ sơ (được phép S1–S7: đính chính có chứng cứ, ghi ngày hiện tại, giữ bản gốc; cấm K1–K7: lùi ngày, ký thay, sửa nhật ký, chứng chỉ mua).
+- `du-toan-erp` 1.2.0: checklist đọc hồ sơ dân dụng, giao thông trước khi bóc. `kiem-tra-truoc-che-khuat` 1.1.0: hold point, không lập biên bản bổ sung lùi ngày cho phần đã che. `soat-ho-so-thanh-toan` 1.1.0: bước soát hồ sơ chất lượng của đợt.
+- `deploy/setup_agents_xd.sql`: gắn skill mới (chạy lại cộng thêm, agent vẫn tắt).
+
 ## Chưa phát hành — Sửa đường đọc ERP 20.9.0 (khởi động lại eos-mcp; vá 1 dòng ERP trên vps169)
 - ERP 20.9.0 không nhận `X-API-Key` ở route REST dữ liệu: `eos_erp_read` đọc dự án, BOQ, tiến độ, tài liệu qua công cụ chỉ đọc của MCP ERP (`mcpRouteFor`); tham số vẫn qua `cleanQuery`.
 - `eos_erp_costdb` tra giá qua `search_cost_database` của MCP ERP (cần bản vá 1 dòng phía ERP, docs/22).
