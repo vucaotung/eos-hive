@@ -320,6 +320,16 @@ def main():
             x["components"] = [comp(*h, k["quantity"]) for h, k in zip(TACH[code], c)]
             fixes.append((code, x["description"], "Tên vật liệu và nhân công bị dính vào nhau, tách lại 3 dòng"))
 
+        am = [k for k in c if k["quantity"] < 0]
+        if am:
+            if code.startswith("AF.35"):  # dấu "-" (không dùng) ở cột trên cạn bị đọc thành -1
+                assert [(k["name"], k["quantity"]) for k in am] == [("Tàu kéo 150 cv", -1.0)], code
+                x["components"] = [k for k in c if k["quantity"] >= 0]
+                fixes.append((code, x["description"], 'Tàu kéo 150 cv ghi -1 ca (dấu "-" nghĩa là không dùng), bỏ dòng này'))
+            else:
+                assert code == "AG.21321" and am[0]["quantity"] == -1.06, code
+                am[0]["quantity"] = 1.06
+                fixes.append((code, x["description"], "Tấm mái D5 ghi -1,06 m2, sửa thành 1,06 m2"))
         for k in x["components"]:
             if k["name"] == "Vât liệu khác":
                 k["name"] = "Vật liệu khác"
