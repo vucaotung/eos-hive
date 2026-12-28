@@ -10,6 +10,7 @@ import { createHash } from 'node:crypto';
 import * as weknora from './weknora.mjs';
 import * as erp from './erp.mjs';
 import { soatThanhToan, soatShape } from './thanhtoan.mjs';
+import { tinhTienDo, tienDoShape } from './tiendo.mjs';
 
 const taskRef = z.union([z.string().regex(/^(T-)?\d{1,12}$/i), z.number().int().positive()])
   .describe('Mã việc, ví dụ "T-123" hoặc 123');
@@ -764,7 +765,7 @@ function registerErpTools(tool, call) {
 
   tool('eos_soat_thanh_toan', 'erp_read', {
     title: 'Soát hồ sơ thanh toán một đợt',
-    description: 'Tính lại một đợt thanh toán hợp đồng xây dựng theo 9 tiêu chí: khối lượng ≤ nghiệm thu và thiết kế, đơn giá đúng phụ lục, phát sinh phải có văn bản duyệt, thu hồi tạm ứng (không vượt số dư), giữ lại bảo hành, ngày nghiệm thu không trước ngày thi công trong nhật ký, bảo lãnh tạm ứng còn hạn, đủ hồ sơ, số dư tạm ứng. Bạn trích số liệu từ hồ sơ (mỗi hạng mục có nguồn), công cụ tính bằng số nguyên đồng và trả phiếu soát BẢN NHÁP (ĐẠT / KHÔNG ĐẠT / CẦN LÀM RÕ, chênh lệch, markdown để lưu bằng eos_project_save_report). Không có căn cứ thì để trống trường, công cụ ghi CẦN LÀM RÕ. Không duyệt chi: Tùng duyệt (G7) sau nghiệm thu (G6).',
+    description: 'Tính lại một đợt thanh toán hợp đồng xây dựng theo 9 tiêu chí: khối lượng ≤ nghiệm thu và thiết kế, đơn giá đúng phụ lục, phát sinh phải có văn bản duyệt, thu hồi tạm ứng (không vượt số dư), giữ lại bảo hành, ngày nghiệm thu không trước ngày thi công trong nhật ký, bảo lãnh tạm ứng còn hạn, đủ hồ sơ, số dư tạm ứng khớp các đợt trước. Từ đợt 2 nhập thêm khoi_luong_da_thanh_toan từng hạng mục, tam_ung_ban_dau, da_thu_hoi_dot_truoc để kiểm cộng dồn. Bạn trích số liệu từ hồ sơ (mỗi hạng mục có nguồn), công cụ tính bằng số nguyên đồng và trả phiếu soát BẢN NHÁP (ĐẠT / KHÔNG ĐẠT / CẦN LÀM RÕ, chênh lệch, markdown để lưu bằng eos_project_save_report). Không có căn cứ thì để trống trường, công cụ ghi CẦN LÀM RÕ. Không duyệt chi: Tùng duyệt (G7) sau nghiệm thu (G6).',
     inputSchema: { ...task, ...soatShape },
     annotations: { readOnlyHint: true },
   }, async (a) => {
@@ -774,6 +775,19 @@ function registerErpTools(tool, call) {
     try { r = soatThanhToan(input); } catch (e) { throw new DbError('Số liệu đợt thanh toán không hợp lệ: ' + String(e.message).slice(0, 400), 'P0001'); }
     return { result: r, entity: { type: 'task', id: String(toId(a.task)) } };
   }, (a) => ({ task: toId(a.task), so_dot: a.dot?.so_dot, hang_muc: a.dot?.hang_muc?.length }));
+
+  tool('eos_tinh_tien_do', 'erp_read', {
+    title: 'Tính tiến độ thi công',
+    description: 'Tính ngày bắt đầu, kết thúc, dự phòng và đường găng từ danh sách công việc: số ngày = khối lượng / (năng suất một tổ × số tổ) hoặc nhập trực tiếp; quan hệ FS/SS/FF có độ trễ; lịch làm việc và ngày nghỉ; so với hạn hợp đồng. Mỗi công việc có nguồn. Thiếu khối lượng hoặc năng suất thì trả CẦN LÀM RÕ, không tính ngày. Chỉ tính và trả BẢN NHÁP (kèm markdown để lưu bằng eos_project_save_report); không ghi, không đổi tiến độ trong ERP.',
+    inputSchema: { ...task, ...tienDoShape },
+    annotations: { readOnlyHint: true },
+  }, async (a) => {
+    await check(a.task, 'read');
+    const { task: _t, ...input } = a;
+    let r;
+    try { r = tinhTienDo(input); } catch (e) { throw new DbError('Số liệu tiến độ không hợp lệ: ' + String(e.message).slice(0, 400), 'P0001'); }
+    return { result: r, entity: { type: 'task', id: String(toId(a.task)) } };
+  }, (a) => ({ task: toId(a.task), cong_viec: a.cong_viec?.length }));
 
   tool('eos_erp_link', 'erp_draft', {
     title: 'Gắn đối tượng ERP vào việc / dự án',

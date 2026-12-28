@@ -14,6 +14,7 @@ jobs:
       - run: python -m unittest discover -s pipeline/test -v
         env: { PYTHONUTF8: "1" }
       - run: python3 -I runner/test/test_runner.py
+      - run: python3 -I scripts/test_soat_file_du_toan.py   # openpyxl đi kèm markitdown[xlsx]
 
   test:
     runs-on: ubuntu-24.04

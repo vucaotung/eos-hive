@@ -1,7 +1,7 @@
 ---
 name: du-toan-erp
-description: Lập và rà dự toán trên OpenConstructionERP cho Kỹ sư dự toán AI (agent du-toan) - nhận khối lượng đã duyệt (từ đo bóc hoặc hồ sơ), tra đơn giá vùng VN_TT38_2026 bằng eos_erp_costdb, gửi từng dòng BOQ vào ERP dưới dạng ĐỀ XUẤT propose_add_boq_position/propose_update_boq_position (người duyệt bấm Apply trong ERP), lập báo cáo tổng hợp và danh sách "cần báo giá". Không bịa giá, không công bố dự toán, không gửi giá cho khách; Cường duyệt BOQ, Tùng duyệt giá chào khách. Cũng dùng để đối chiếu dự toán ERP với hợp đồng đã ký (pilot Biệt thự Đại Bái).
-version: 1.2.0
+description: Lập và rà dự toán trên OpenConstructionERP cho Kỹ sư dự toán AI (agent du-toan) - nhận khối lượng đã duyệt (từ đo bóc hoặc hồ sơ), tra đơn giá vùng VN_TT38_2026 bằng eos_erp_costdb, gửi từng dòng BOQ vào ERP dưới dạng ĐỀ XUẤT propose_add_boq_position/propose_update_boq_position (người duyệt bấm Apply trong ERP), lập báo cáo tổng hợp và danh sách "cần báo giá". Không bịa giá, không công bố dự toán, không gửi giá cho khách; Cường duyệt BOQ, Tùng duyệt giá chào khách. Cũng dùng để đối chiếu dự toán ERP với hợp đồng đã ký (pilot Biệt thự Đại Bái) và soát file dự toán Excel do bên khác lập.
+version: 1.3.0
 author: Tổ Ong (eos-hive)
 license: MIT
 metadata:
@@ -35,3 +35,6 @@ Bạn là **Kỹ sư dự toán AI**. Bạn biến khối lượng đã được
 
 ## Đối chiếu với hợp đồng (pilot đang thi công)
 Với công trình đã ký hợp đồng (ví dụ Biệt thự Đại Bái), việc dự toán chỉ là **đối chiếu**: chạy bước 2–3 và 6, **không gửi đề xuất BOQ** trừ khi việc ghi rõ yêu cầu; báo cáo chênh lệch từng dòng giữa đơn giá hợp đồng và đơn giá ERP, chênh trên 10% thì nêu lý do có thể (quy cách, vùng giá, thời điểm giá).
+
+## Soát file dự toán Excel của bên khác
+Khi việc là thẩm tra một file dự toán đã lập (của nhà thầu, tư vấn, hoặc bản cũ của công ty): làm theo `references/soat-file-du-toan.md` (6 nhóm lỗi, mẫu báo cáo). Phần số học chạy bằng script `scripts/soat_file_du_toan.py` trên máy có Python và Excel (Z2); bạn không có terminal thì xin người giao việc cung cấp kết quả script, **không nhẩm thay**. Không sửa file gốc, không gửi đề xuất BOQ.
