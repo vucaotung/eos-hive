@@ -1,0 +1,60 @@
+# Hồ sơ dựng mô hình: Biệt thự Đại Bái (ICC: KT phần thô 260703, KC 260509).
+# Các tờ trong thu_muc là DXF đã tách sẵn: đơn vị mm, gốc tọa độ ở giao trục 1×A (x đông, y bắc).
+du_an: Biệt thự Đại Bái
+ma_du_an: biet-thu-dai-bai
+thu_muc: C:\EOS\work\dai-bai-ifc\handoff
+don_vi: mm
+khung: [-7200, -3600, 24500, 9800]   # nhà chính, bỏ công trình phụ x 26–32 m
+
+tang:
+  - {ten: Tầng 1, cao_do: 0.00}
+  - {ten: Tầng 2, cao_do: 4.35}
+  - {ten: Tầng 3, cao_do: 7.95}
+  - {ten: Mái, cao_do: 11.55}
+
+# Mỗi tờ: tệp, tầng, cấu kiện lấy từ tờ đó. goc = tọa độ giao trục 1×A trên tờ (mm), mặc định [0, 0].
+# Tường, cột thuộc tầng chân; dầm, sàn thuộc tầng có mặt trên của chúng.
+to:
+  - {tep: KC-cot-T1.dxf, tang: Tầng 1, lay: [cot]}
+  - {tep: KT-T1.dxf, tang: Tầng 1, lay: [tuong]}
+  - {tep: KC-dam-san-T2.dxf, tang: Tầng 2, lay: [dam, san]}
+  - {tep: KC-cot-T2.dxf, tang: Tầng 2, lay: [cot]}
+  - {tep: KT-T2.dxf, tang: Tầng 2, lay: [tuong]}
+  - {tep: KC-dam-san-T3.dxf, tang: Tầng 3, lay: [dam, san]}
+
+quy_tac:
+  tuong:
+    layers: [WALL_ICC, WALL NOI THAT_ICC]
+    day_min: 90          # mm, khoảng cách hai nét mặt tường
+    day_max: 280
+    dai_min: 200
+    lam_tron: 10
+    uu_tien: thin
+    layers_cua: [DOOR_ICC, DOOR NOI THAT_ICC]
+    khe_cua_max: 3000    # nối tường qua ô cửa, cột (tường mẹ lấy cả mặt phẳng qua ô mở)
+    cat_tai_cot: true    # tường dừng ở mép cột
+    cat_duoi_dam: false  # true: đỉnh tường hạ xuống đáy dầm phía trên (chờ kỹ sư quyết)
+    ten_loai: Tường {t}
+  cot:
+    layers: [COLUMN_ICC]
+    canh_min: 150
+    canh_max: 800
+    nhan: '^C\d'
+    ban_kinh_nhan: 1500
+  dam:
+    layers: [KCS_BORDER]
+    rong_min: 100
+    rong_max: 420
+    dai_min: 400
+    noi_khe: 400         # nối hai đoạn thẳng hàng cách nhau ≤ 400 mm (qua cột) trước khi cắt tại cột
+    ban_kinh_nhan: 2500
+    cat_tai_cot: true
+    mac_dinh:            # khi không tìm được nhãn (BxH) gần dầm
+      - {rong_max: 130, tiet_dien: [110, 450]}
+      - {rong_min: 380, tiet_dien: [400, 120]}
+      - {tiet_dien: [220, 450]}
+  san:
+    day: 120
+    mo_rong_bien: 110    # biên sàn = lưới tim dầm biên + 110 mm
+    layers_o_trong: [KCS_DIM]
+    o_trong_min: 1000    # dấu X có hai cạnh ≥ 1 m là ô trống (thang, thông tầng)

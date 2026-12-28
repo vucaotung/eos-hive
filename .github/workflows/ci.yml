@@ -15,6 +15,17 @@ jobs:
         env: { PYTHONUTF8: "1" }
       - run: python3 -I runner/test/test_runner.py
 
+  # cad2ifc: dựng IFC từ DXF giả, đo bóc lại từ IFC
+  cad2ifc:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip, cache-dependency-path: cad2ifc/requirements.txt }
+      - run: pip install -r cad2ifc/requirements.txt
+      - run: python -m unittest discover -s cad2ifc/test -t . -v
+        env: { PYTHONUTF8: "1" }
+
   test:
     runs-on: ubuntu-24.04
     services:
