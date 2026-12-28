@@ -21,7 +21,9 @@ test-pipeline: ## Kiểm thử pipeline hồ sơ (Python; cần pip install -r p
 	PYTHONUTF8=1 python3 -m unittest discover -s pipeline/test
 test-skills: ## Kiểm định dạng skill Hermes (frontmatter, công cụ thật, không đóng cứng số hiệu pháp luật)
 	python3 -I scripts/check_skills.py
-test: test-db test-migration test-mcp test-web test-bridge test-runner test-pipeline test-skills ## Chạy toàn bộ
+test-ho-so: ## Kiểm thử công cụ sắp xếp hồ sơ công trình (cần pip install openpyxl pypdf)
+	python3 -I scripts/test_sap_xep_ho_so.py
+test: test-db test-migration test-mcp test-web test-bridge test-runner test-pipeline test-skills test-ho-so ## Chạy toàn bộ
 acceptance: ## Nghiệm thu đầu–cuối trên MÁY THẬT (tốn LLM; ONLY=A1,A3 để chọn kịch bản)
 	scripts/acceptance.sh $(if $(ONLY),--only $(ONLY))
 audit: ## Kiểm toán bảo mật trên MÁY THẬT (chỉ đọc; checklist docs/06)

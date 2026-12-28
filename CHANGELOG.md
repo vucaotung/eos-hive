@@ -3,6 +3,10 @@
 Theo [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/) và [Semantic Versioning](https://semver.org/lang/vi/).
 Trong giai đoạn 0.x, mọi thay đổi lược đồ CSDL có thể phá vỡ; đã triển khai thật thì phải đi qua migration (xem docs/02).
 
+## Chưa phát hành — Skill sắp xếp hồ sơ công trình (chưa cài lên máy, chưa gắn agent)
+- Skill mới `sap-xep-ho-so-cong-trinh` 1.0.0: quét thư mục hồ sơ pháp lý và hồ sơ chất lượng, đề xuất mục, số hiệu, ngày; người duyệt từng tệp; xuất ZIP có thư mục chuẩn, danh mục Excel, bảng đối chiếu SHA-256 và hồ sơ còn thiếu theo Phụ lục VII NĐ 207/2026. Không sửa tệp gốc. Cần máy chạy được Python (Z2, Claude Code); profile Hermes không có terminal chỉ dùng được bước đọc và đề xuất.
+- `make test-ho-so` và bước CI tương ứng.
+
 ## Chưa phát hành — Skill hồ sơ chất lượng và kế hoạch nghiệm thu (chưa cài lên máy)
 Từ 5 thư mục Drive Tùng gửi 17/12 (danh mục BBNT, kiểm tra HSCL, mẫu HĐ dịch vụ hồ sơ, đọc hồ sơ dân dụng và giao thông). Nội dung viết lại, không chép nguyên văn; cập nhật theo Luật Xây dựng 135/2025/QH15, NĐ 207/2026/NĐ-CP (thay NĐ 06/2021), TT 32/2026/TT-BXD. Không đưa vào agent các điều khoản kiểu ký hộ, sửa nhật ký cho khớp hồ sơ, mua chứng chỉ/hóa đơn.
 - Skill mới `kiem-tra-ho-so-chat-luong` 1.0.0 (tiêu chí T1–T8, dữ liệu tham chiếu, mẫu Excel báo cáo lỗi) cho qaqc-hse, tai-chinh.
