@@ -22,7 +22,7 @@ def _dung(a):
     m = build.recognize(p, a.nguon)
     warns = build.checks(m)
     code = p.get('ma_du_an', 'mo-hinh')
-    ifc = build.write_ifc(m, os.path.join(out, f'{code}.ifc'))
+    ifc = build.write_ifc(m, os.path.join(out, f'{p.get("ten_tep", code)}.ifc'))
     from . import overlay, render3d
     for spec in p['to']:
         sh = m.sheets[spec['tep']]
@@ -38,7 +38,12 @@ def _dung(a):
     qto.write_csv(rows, os.path.join(out, 'khoi-luong-chi-tiet.csv'))
     summ = qto.summary(rows)
     report = [f'# Kiểm mô hình {p["du_an"]}', '', f'cad2ifc {__version__}. Tệp: {os.path.basename(ifc)}.', '',
-              f'Cột {len(m.columns)}, tường {len(m.walls)}, dầm {len(m.beams)}, sàn {len(m.slabs)}.', '',
+              f'Cột {len(m.columns)}, tường {len(m.walls)}, dầm {len(m.beams)}, sàn {len(m.slabs)}, '
+              f'cửa {len(m.openings)} ({sum(not o.label for o in m.openings)} cửa không có nhãn). '
+              f'Bỏ {len(m.stopped)} cột có dấu X (cột tầng dưới dừng lại).', '',
+              '## Giả định đang dùng (sửa ở mục gia_dinh của hồ sơ)', ''] + \
+             [f'- {k}: {v["gia_tri"]}. Nguồn: {v.get("nguon", "")}. Trạng thái: {v.get("trang_thai", "chờ kỹ sư xác nhận")}.'
+              for k, v in (p.get('gia_dinh') or {}).items()] + ['',
               '## Cảnh báo', ''] + ([f'- {w}' for w in warns + m.notes] or ['- Không có.']) + \
              ['', '## Khối lượng từ IFC', '', qto.markdown(summ)]
     if a.ddc:

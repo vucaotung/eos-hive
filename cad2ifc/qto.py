@@ -48,7 +48,7 @@ def elements(path):
                     src = 'hình học'
                 except Exception:
                     vol, src = None, 'không đọc được hình học'
-            area = q.get('NetArea', q.get('NetSideArea', q.get('GrossArea', q.get('NetFootprintArea'))))
+            area = q.get('NetArea', q.get('NetSideArea', q.get('GrossArea', q.get('NetFootprintArea', q.get('Area')))))
             rows.append({
                 'lop': cls, 'cau_kien': VN.get(cls, cls), 'loai': (t.Name if t else e.Name) or '',
                 'tang': st.Name if st else '', 'tag': e.Tag or '', 'global_id': e.GlobalId,

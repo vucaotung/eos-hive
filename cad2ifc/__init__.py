@@ -3,4 +3,4 @@
 Luồng: hồ sơ dự án (YAML) → dxfgeo (đọc nét, chữ) → recognize (tường, cột, dầm, sàn)
 → ifcwrite (IFC4 + Qto) → checks (trùng, đếm, ảnh chồng nền) → qto (khối lượng).
 """
-__version__ = '0.1.0'
+__version__ = '0.2.0'
