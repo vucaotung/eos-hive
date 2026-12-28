@@ -1,26 +1,86 @@
-# Hồ sơ dựng mô hình: Biệt thự Đại Bái (ICC: KT phần thô 260703, KC 260509).
+# Hồ sơ dựng mô hình: Biệt thự Đại Bái (ICC: KT phần thô 260703, KC 260509). Bản v0.2, 28/12/2026.
 # Các tờ trong thu_muc là DXF đã tách sẵn: đơn vị mm, gốc tọa độ ở giao trục 1×A (x đông, y bắc).
 du_an: Biệt thự Đại Bái
 ma_du_an: biet-thu-dai-bai
+ten_tep: DaiBai-KCKT-TKTC-v0.2-20261228   # dự án-bộ môn-giai đoạn-phiên bản-ngày
 thu_muc: C:\EOS\work\dai-bai-ifc\handoff
 don_vi: mm
 khung: [-7200, -3600, 24500, 9800]   # nhà chính, bỏ công trình phụ x 26–32 m
 
 tang:
-  - {ten: Tầng 1, cao_do: 0.00}
+  - {ten: Tầng 1, cao_do: 0.85}      # mặt sàn kết cấu, xem gia_dinh.cao_do_tang_1
   - {ten: Tầng 2, cao_do: 4.35}
   - {ten: Tầng 3, cao_do: 7.95}
   - {ten: Mái, cao_do: 11.55}
 
+# GIẢ ĐỊNH chờ kỹ sư xác nhận. Sửa gia_tri ở đây rồi chạy lại là mô hình đổi theo; mọi dòng được ghi vào tệp IFC
+# (IfcBuilding, bộ EOS_GiaDinh) và BAO-CAO.md. Riêng cao_do_tang_1 phải sửa cùng cao_do của Tầng 1 ở mục tang.
+gia_dinh:
+  cao_do_tang_1:
+    gia_tri: 0.85
+    nguon: KC giằng đà kiềng ghi +0.85
+    trang_thai: chờ kỹ sư xác nhận
+  cao_do_vung:
+    gia_tri:
+      - {ten: Gara, tang: Tầng 1, cao_do: 0.65, khung: [-7200, -2300, 0, 4400]}
+    nguon: KC giằng đà kiềng ghi +0.65; ranh giới theo phòng BÃI XE trên KT tầng 1
+    trang_thai: chờ kỹ sư xác nhận
+  be_day_xay:                        # mm trên bản vẽ → mm xây; bề dày khác giữ nguyên như bản vẽ
+    gia_tri: {130: 110, 140: 110, 240: 220, 250: 220}
+    nguon: bảng khối lượng công trường 28/9 tính xây 110 và 220
+    trang_thai: chờ kỹ sư xác nhận
+  trat_moi_mat:
+    gia_tri: 15
+    nguon: bảng khối lượng công trường 28/9, trát dày 15 mm
+    trang_thai: chờ kỹ sư xác nhận
+  day_tuong_tai_cua:                 # mm, bệ và phần xây trên cửa khi cửa kín giữa hai tường ngang
+    gia_tri: 220
+    nguon: bảng khối lượng công trường 28/9, bệ cửa tính dày 220
+    trang_thai: chờ kỹ sư xác nhận
+  cua_khong_nhan:                    # chiều cao (m) cửa trong nhà mà bản vẽ không ghi ký hiệu
+    gia_tri: {Tầng 1: 2.60, Tầng 2: 2.55}
+    nguon: bảng khối lượng công trường 28/9, các dòng "Trừ cửa"
+    trang_thai: chờ kỹ sư xác nhận
+
 # Mỗi tờ: tệp, tầng, cấu kiện lấy từ tờ đó. goc = tọa độ giao trục 1×A trên tờ (mm), mặc định [0, 0].
 # Tường, cột thuộc tầng chân; dầm, sàn thuộc tầng có mặt trên của chúng.
 to:
-  - {tep: KC-cot-T1.dxf, tang: Tầng 1, lay: [cot]}
-  - {tep: KT-T1.dxf, tang: Tầng 1, lay: [tuong]}
-  - {tep: KC-dam-san-T2.dxf, tang: Tầng 2, lay: [dam, san]}
-  - {tep: KC-cot-T2.dxf, tang: Tầng 2, lay: [cot]}
-  - {tep: KT-T2.dxf, tang: Tầng 2, lay: [tuong]}
-  - {tep: KC-dam-san-T3.dxf, tang: Tầng 3, lay: [dam, san]}
+# khung riêng của tờ (nếu có) thay cho khung chung. khong_dung, can_xac_nhan: điều đang chờ kỹ sư, chỉ gắn cờ.
+  - {tep: KC-cot-T1.dxf, tang: Tầng 1, lay: [cot], phien_ban: KC 260509, khung: [-7200, -6500, 24500, 9800]}
+  - tep: KT-T1.dxf
+    tang: Tầng 1
+    lay: [tuong]
+    phien_ban: KT 260703
+    khung_nhan: [-9500, -6500, 24500, 12000]   # nhãn cửa đặt ngoài nhà
+    can_xac_nhan:                    # nhãn VH trên KC giằng đà kiềng
+      - {tai: [-5506, 3910], noi_dung: Có thể là vách bê tông VH thay vì tường xây}
+      - {tai: [9645, 1254], noi_dung: Có thể là vách bê tông VH thay vì tường xây}
+      - {tai: [17048, -442], noi_dung: Có thể là vách bê tông VH thay vì tường xây}
+  - {tep: KC-dam-san-T2.dxf, tang: Tầng 2, lay: [dam, san], phien_ban: KC 260509}
+  - tep: KC-cot-T2.dxf
+    tang: Tầng 2
+    lay: [cot]
+    phien_ban: KC 260509
+    khung: [-7200, -6500, 24500, 9800]
+    khong_dung:
+      - {nhan: C1D, ly_do: 'Bản cột tầng 2 vẽ C1D không có dấu X, công trường chỉ tính ở tầng 1; chờ kỹ sư xác nhận.'}
+  - {tep: KT-T2.dxf, tang: Tầng 2, lay: [tuong], phien_ban: KT 260703, khung_nhan: [-9500, -6500, 24500, 12000]}
+  - {tep: KC-dam-san-T3.dxf, tang: Tầng 3, lay: [dam, san], phien_ban: KC 260509}
+
+# Thuộc tính để ra dự toán. Dòng đầu tiên khớp được dùng. Mã đã kiểm có trong bộ TT 38/2026 của ERP.
+thuoc_tinh:
+  cot:
+    - {dien_tich_max: 0.1, vat_lieu: Bê tông cột M250, mac_be_tong: M250, chiu_luc: true, ma_dinh_muc: AF.12220, ma_hop_dong: AF.12223, ma_van_khuon: AF.86361, nguon: BOQ hợp đồng 17/9}
+    - {vat_lieu: Bê tông cột M250, mac_be_tong: M250, chiu_luc: true, ma_dinh_muc: AF.12240, ma_van_khuon: AF.86361, nguon: BOQ hợp đồng 17/9}
+  cot_tron:
+    - {dien_tich_max: 0.1, vat_lieu: Bê tông cột M250, mac_be_tong: M250, chiu_luc: true, ma_dinh_muc: AF.12220, ma_hop_dong: AF.12223, ma_van_khuon: AF.86371, nguon: BOQ hợp đồng 17/9}
+  dam:
+    - {vat_lieu: Bê tông dầm M250, mac_be_tong: M250, chiu_luc: true, ma_dinh_muc: AF.12320, ma_hop_dong: AF.12323, ma_van_khuon: AF.86311, nguon: BOQ hợp đồng 17/9}
+  san:
+    - {vat_lieu: Bê tông sàn M250, mac_be_tong: M250, chiu_luc: true, ma_dinh_muc: AF.12410, ma_hop_dong: AF.12413, ma_van_khuon: AF.86111, nguon: BOQ hợp đồng 17/9}
+  tuong:
+    - {day: [100, 110], vat_lieu: Gạch đất sét nung 6.5x10.5x22, loai_gach: Đất sét nung 6.5x10.5x22, mac_vua: XM M75, chiu_luc: false, ma_dinh_muc: AE.22120, ma_hop_dong: AE.22123, nguon: BOQ hợp đồng 17/9}
+    - {vat_lieu: Gạch đất sét nung 6.5x10.5x22, loai_gach: Đất sét nung 6.5x10.5x22, mac_vua: XM M75, chiu_luc: false, ma_dinh_muc: AE.22220, ma_hop_dong: AE.22223, nguon: BOQ hợp đồng 17/9}
 
 quy_tac:
   tuong:
@@ -30,14 +90,22 @@ quy_tac:
     dai_min: 200
     lam_tron: 10
     uu_tien: thin
-    layers_cua: [DOOR_ICC, DOOR NOI THAT_ICC]
+    layers_cua: [DOOR_ICC, DOOR NOI THAT_ICC, 'TUONG$0$DOOR_ICC']
     khe_cua_max: 3000    # nối tường qua ô cửa, cột (tường mẹ lấy cả mặt phẳng qua ô mở)
     cat_tai_cot: true    # tường dừng ở mép cột
-    cat_duoi_dam: false  # true: đỉnh tường hạ xuống đáy dầm phía trên (chờ kỹ sư quyết)
+    phu_cot: 0.1         # cột lấn quá 10 % bề dày tường thì cắt
+    phu_dam: 0.02        # dầm phủ quá 2 % bề dày tường thì đỉnh tường hạ xuống đáy dầm
+    cat_duoi_dam: true   # đỉnh tường từng đoạn dừng ở đáy dầm, đáy sàn phía trên
     ten_loai: Tường {t}
+  cua:
+    layers: [DOOR, DOOR_ICC, DOOR NOI THAT_ICC, 'TUONG$0$DOOR_ICC']
+    nhan: '^(D|W|VK)\d'
+    khe_min: 600         # khe có nét cửa, không nhãn, rộng trong khoảng này thì dựng cửa trong nhà
+    khe_max: 1500
   cot:
     layers: [COLUMN_ICC]
-    canh_min: 150
+    bo_dau_x: true       # cột có dấu X trên mặt bằng tầng là cột tầng dưới dừng lại
+    canh_min: 100
     canh_max: 800
     nhan: '^C\d'
     ban_kinh_nhan: 1500
@@ -49,6 +117,7 @@ quy_tac:
     noi_khe: 400         # nối hai đoạn thẳng hàng cách nhau ≤ 400 mm (qua cột) trước khi cắt tại cột
     ban_kinh_nhan: 2500
     cat_tai_cot: true
+    bo_khung_ghi_chu: true   # bỏ nét khung ghi chú sàn "S 120" vẽ trên cùng layer
     mac_dinh:            # khi không tìm được nhãn (BxH) gần dầm
       - {rong_max: 130, tiet_dien: [110, 450]}
       - {rong_min: 380, tiet_dien: [400, 120]}

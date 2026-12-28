@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import math
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 import ezdxf
 from ezdxf.math import Vec2
@@ -54,11 +54,13 @@ class Text:
     text: str
     layer: str
     handle: str
+    rot: float | None = None   # hướng chữ, [0, 180) độ; None khi tệp không ghi
 
 
 @dataclass
 class Sheet:
     path: str
+    bbox: tuple | None = None
     segs: list = field(default_factory=list)
     polys: list = field(default_factory=list)
     circles: list = field(default_factory=list)
@@ -88,21 +90,22 @@ def _clean(txt: str) -> str:
     return _MTEXT_CODES.sub(' ', txt).strip()
 
 
-def read_sheet(path: str, origin=(0.0, 0.0), bbox=None, scale: float = 1.0) -> Sheet:
+def read_sheet(path: str, origin=(0.0, 0.0), bbox=None, scale: float = 1.0, text_bbox=None) -> Sheet:
     """Đọc một tờ DXF. origin: tọa độ (mm) của gốc dự án trên tờ; bbox: (x0, y0, x1, y1) sau khi trừ gốc;
+    text_bbox: khung riêng cho chữ (nhãn cửa thường đặt ngoài nhà), mặc định như bbox;
     scale: hệ số đổi đơn vị tờ sang mm (tờ đã là mm thì 1)."""
     doc = ezdxf.readfile(path)
     msp = doc.modelspace()
     ox, oy = origin
-    sh = Sheet(path=path)
+    sh = Sheet(path=path, bbox=tuple(bbox) if bbox else None)
 
     def tf(x, y):
         return ((x * scale) - ox, (y * scale) - oy)
 
-    def inside(*pts):
-        if bbox is None:
+    def inside(*pts, box=bbox):
+        if box is None:
             return True
-        x0, y0, x1, y1 = bbox
+        x0, y0, x1, y1 = box
         return any(x0 <= x <= x1 and y0 <= y <= y1 for x, y in pts)
 
     def clip(a, b):
@@ -164,6 +167,10 @@ def read_sheet(path: str, origin=(0.0, 0.0), bbox=None, scale: float = 1.0) -> S
             p = e.dxf.insert
             x, y = tf(p.x, p.y)
             txt = e.dxf.text if t == 'TEXT' else e.text
-            if inside((x, y)):
-                sh.texts.append(Text(x, y, _clean(txt), layer, handle))
+            if inside((x, y), box=text_bbox or bbox):
+                sh.texts.append(Text(x, y, _clean(txt), layer, handle,
+                                     round(e.dxf.rotation, 1) % 180 if e.dxf.hasattr('rotation') else None))
+    if any(t.rot is not None for t in sh.texts):
+        # tệp có ghi hướng chữ: chữ không có thuộc tính là chữ ngang. Không chữ nào có thì hướng đã mất khi xuất tệp.
+        sh.texts = [t if t.rot is not None else replace(t, rot=0.0) for t in sh.texts]
     return sh

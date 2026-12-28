@@ -43,10 +43,21 @@ Agent đề xuất bảng này từ danh sách layer; kỹ sư duyệt một l�
 - Dầm đủ tiết diện; sàn lấy phủ bì trừ ô trống, không trừ dầm (phần mềm dự toán tự trừ). Vì vậy trong IFC sàn và dầm
   giao nhau có chủ ý; chạy clash sẽ báo phần này.
 - Tường cắt tại mép cột; tường mẹ nối qua ô cửa (khe có nét cửa, ≤ `khe_cua_max`); ô cửa trừ riêng ở giai đoạn sau.
-- Chiều cao tường = chênh cao độ tầng, hoặc tới đáy dầm nếu `cat_duoi_dam: true` (chờ kỹ sư chốt).
+- Với `cat_duoi_dam: true`, đỉnh tường theo từng đoạn dừng ở đáy dầm, đáy sàn phía trên (một tường, mặt đứng có bậc).
+- Cột có dấu X trên mặt bằng tầng là cột tầng dưới dừng lại, không dựng tiếp (`bo_dau_x`).
+- Tường hai nét gồm trát được đổi về bề dày xây theo `gia_dinh.be_day_xay`; góc và chữ T được nối lại cho khít.
+- Cửa có nhãn (ký hiệu, `rộng x cao`, `Bệ … n`) được dựng thành IfcDoor/IfcWindow và trừ khỏi tường chủ.
 
-## Giới hạn hiện tại (0.1.0)
-- Chưa dựng cửa, cầu thang, mái dốc, móng, giằng; chưa đọc cung (tường cong).
+## Giả định (`gia_dinh`)
+Mỗi giá trị chưa có xác nhận của kỹ sư nằm ở một chỗ trong hồ sơ, kèm `nguon` và `trang_thai`. Đổi `gia_tri` rồi chạy
+lại là mô hình đổi theo. Toàn bộ được ghi vào IfcBuilding (bộ `EOS_GiaDinh`) và `BAO-CAO.md`. Điều chưa rõ thì không
+đoán: `khong_dung` (bỏ cột, ghi lý do) và `can_xac_nhan` (gắn cờ `VN_DuToan.CanXacNhan` cho tường gần vị trí ghi).
+`thuoc_tinh` gán vật liệu, mác, mã định mức theo nhóm cấu kiện.
+
+## Giới hạn hiện tại (0.2.0)
+- Cửa kín giữa hai cột không có tường chủ thì dựng riêng; cửa trong nhà không nhãn lấy chiều cao giả định.
+- Chưa xác định tường trong hay ngoài nhà, chưa có lưới trục, tọa độ VN-2000, sàn nhiều cao độ.
+- Chưa dựng cầu thang, mái dốc, móng, giằng; chưa đọc cung (tường cong).
 - Sàn chỉ lấy ô khép kín của lưới tim dầm; công-xôn, ram dốc, sàn lệch cốt cần bổ sung tay hoặc luật riêng.
 - Kích thước là số đo hình học CAD (trạng thái S trong do-boc-loi), chưa đối chiếu với kích thước ghi.
 - Nhãn và layer khác nhau giữa các đơn vị thiết kế: hồ sơ YAML phải được kỹ sư duyệt cho từng bộ.

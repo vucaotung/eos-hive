@@ -1,7 +1,9 @@
 """Nhận dạng cấu kiện từ hình học DXF bằng luật cố định (không đoán bằng ảnh).
 
 - Tường, dầm: dải giữa hai nét song song, khoảng cách trong [min, max], không có nét cùng hướng nằm giữa.
-- Cột: đa giác kín hình chữ nhật (hoặc đường tròn) trên layer cột, cạnh trong [min, max].
+- Cột: đa giác kín hình chữ nhật (hoặc đường tròn) trên layer cột, cạnh trong [min, max]. Cột có dấu X là cột tầng
+  dưới dừng lại ở tầng này (bo_dau_x), không dựng tiếp.
+- Dầm: bỏ nét của khung ghi chú sàn (đa giác kín có chữ "S", "120"… bên trong).
 - Sàn: các ô khép kín của lưới tim dầm, trừ ô có dấu X lớn (lỗ thang, thông tầng), mở rộng biên.
 Mọi kết quả giữ handle DXF gốc để lần lại.
 """
@@ -11,7 +13,7 @@ import math
 import re
 from dataclasses import dataclass, field
 
-from shapely.geometry import LineString, Point, Polygon
+from shapely.geometry import LineString, Point, Polygon, box
 from shapely.ops import polygonize, unary_union
 
 from .dxfgeo import Seg, Sheet
@@ -175,12 +177,51 @@ def cut_by_polygons(strips, polys, min_len, cover=0.5):
 # ---------------------------------------------------------------- cấu kiện
 
 @dataclass
+class Opening:
+    """Ô cửa: đoạn [s, e] (mm) dọc theo tường chủ, hoặc dải đứng riêng khi cửa kín giữa hai cột."""
+    strip: Strip       # vị trí trên mặt bằng, bề dày = tường chủ
+    level: str
+    label: str         # '' khi bản vẽ không ghi ký hiệu
+    width: float       # m
+    height: float      # m
+    sill: float        # m, tính từ chân tường
+    source: str
+    assumed: bool = False   # chiều cao lấy từ gia_dinh, không có trên bản vẽ
+
+    @property
+    def is_door(self) -> bool:
+        return self.label.startswith('D') or not self.label
+
+
+@dataclass
 class Wall:
     strip: Strip
     level: str
-    height: float      # m
+    height: float      # m, chiều cao lớn nhất tính từ chân
     type_name: str
     source: str
+    t_drawn: int = 0   # mm, khoảng cách hai nét trên bản vẽ (có thể gồm trát)
+    base: float = 0.0  # m, chân tường so với cao độ tầng
+    top: list = field(default_factory=list)       # [(u0, u1, z)] đỉnh theo đoạn, z (m) so với chân; rỗng = phẳng
+    openings: list = field(default_factory=list)
+    flag: str = ''     # điều cần kỹ sư xác nhận
+
+    def elevation(self) -> Polygon:
+        """Mặt đứng tường (m): x dọc tường từ đầu s, y từ chân; chưa trừ cửa."""
+        if not self.top:
+            return box(0, 0, self.strip.length / 1000.0, self.height)
+        return unary_union([box((a - self.strip.s) / 1000.0, 0, (b - self.strip.s) / 1000.0, z) for a, b, z in self.top])
+
+    def opening_shapes(self):
+        el = self.elevation()
+        out = []
+        for o in self.openings:
+            a = (o.strip.s - self.strip.s) / 1000.0
+            out.append(box(a, o.sill, a + o.width, o.sill + o.height).intersection(el))
+        return out
+
+    def net_area(self) -> float:
+        return self.elevation().difference(unary_union(self.opening_shapes())).area if self.openings else self.elevation().area
 
 
 @dataclass
@@ -196,6 +237,7 @@ class Column:
     shape: str         # 'rect' | 'circle'
     handles: tuple
     source: str
+    base: float = 0.0  # m, chân cột so với cao độ tầng
 
     @property
     def type_name(self) -> str:
@@ -238,7 +280,23 @@ class Slab:
     voids: list = field(default_factory=list)
 
 
-def find_columns(sheet: Sheet, rule: dict, level: str, height: float):
+def _crossed(poly: Polygon, segs) -> bool:
+    """Đa giác có dấu X: hai đoạn chéo khác chiều dốc, nằm gọn trong đa giác, dài ≥ 0,8 đường chéo."""
+    x0, y0, x1, y1 = poly.bounds
+    diag = math.hypot(x1 - x0, y1 - y0)
+    zone = poly.buffer(10)
+    signs = set()
+    for s in segs:
+        dx, dy = s.bx - s.ax, s.by - s.ay
+        if abs(dx) < 20 or abs(dy) < 20 or s.length < 0.8 * diag:
+            continue
+        if x0 - 10 <= min(s.ax, s.bx) and max(s.ax, s.bx) <= x1 + 10 and zone.contains(LineString([(s.ax, s.ay), (s.bx, s.by)])):
+            signs.add(dx * dy > 0)
+    return len(signs) == 2
+
+
+def find_columns(sheet: Sheet, rule: dict, level: str, height: float, stopped=None):
+    """stopped: danh sách nhận các cột bị loại vì có dấu X (để báo cáo)."""
     layers = rule['layers']
     lo, hi = rule.get('canh_min', 150), rule.get('canh_max', 1200)
     label_re = re.compile(rule.get('nhan', r'^C'))
@@ -268,10 +326,19 @@ def find_columns(sheet: Sheet, rule: dict, level: str, height: float):
         if lo <= 2 * c.r <= hi:
             cols.append(Column(c.x, c.y, round(2 * c.r), round(2 * c.r), 0.0, level, height, '', 'circle',
                                (c.handle,), sheet.path))
-    # bỏ trùng (cùng tâm trong 60 mm)
+    cols = [c for c in cols if sheet.bbox is None or box(*sheet.bbox).contains(Point(c.x, c.y))]
+    if rule.get('bo_dau_x', True):
+        segs = sheet.segs_on(layers)
+        crossed = [c for c in cols if _crossed(c.polygon(), segs)]
+        cols = [c for c in cols if c not in crossed]
+        if stopped is not None:
+            stopped.extend(c for i, c in enumerate(crossed)
+                           if not any(math.hypot(c.x - d.x, c.y - d.y) < 60 for d in crossed[:i]))
+    # bỏ trùng: cùng một cột vẽ hai lần, hoặc hình nhỏ nằm quá nửa trong hình lớn (giữ hình lớn)
     uniq = []
-    for c in cols:
-        if not any(abs(c.x - d.x) < 60 and abs(c.y - d.y) < 60 for d in uniq):
+    for c in sorted(cols, key=lambda c: -c.polygon().area):
+        pg = c.polygon()
+        if not any(pg.intersection(d.polygon()).area > 0.5 * pg.area for d in uniq):
             uniq.append(c)
     labels = [t for t in sheet.texts_on(rule.get('layers_nhan')) if label_re.search(t.text)]
     for c in uniq:
@@ -281,19 +348,28 @@ def find_columns(sheet: Sheet, rule: dict, level: str, height: float):
     return uniq
 
 
-def bridge_gaps(strips, max_gap, blockers):
+def bridge_gaps(strips, max_gap, blockers, openings=(), gaps=None):
     """Nối hai dải thẳng hàng, cùng bề rộng, cách nhau ≤ max_gap khi khe có cửa hoặc cột (blockers: hình shapely).
-    Theo quy ước đo bóc, tường mẹ lấy cả mặt phẳng qua ô mở; ô cửa trừ riêng."""
+    Theo quy ước đo bóc, tường mẹ lấy cả mặt phẳng qua ô mở; ô cửa trừ riêng.
+    openings: các ô cửa đã biết bề rộng (Strip); khe trùng ô cửa thì nối dù rộng hơn max_gap.
+    gaps: danh sách nhận (Strip khe, có nét cửa) để dựng ô mở. Không nối khi khe đã có tường khác cùng phương."""
     from shapely.strtree import STRtree
     tree = STRtree(blockers) if blockers else None
     strips = sorted(strips, key=lambda w: (round(w.angle, 1), round(w.c), w.t, w.s))
     out = []
     for w in strips:
         m = out[-1] if out else None
-        if (m and abs(m.angle - w.angle) < 0.6 and abs(m.c - w.c) < 2 and m.t == w.t
-                and 0 < w.s - m.e <= max_gap and tree is not None):
-            gap = Strip(m.angle, m.lo, m.hi, m.e, w.s).polygon()
-            if len(tree.query(gap, predicate='intersects')):
+        if m and abs(m.angle - w.angle) < 0.6 and abs(m.c - w.c) < 2 and m.t == w.t and 0 < w.s - m.e:
+            gs = Strip(m.angle, m.lo, m.hi, m.e, w.s, (), m.t)
+            gap = gs.polygon()
+            known = any(gap.intersection(o.polygon()).area > 0.8 * o.polygon().intersection(gap.buffer(50)).area > 0
+                        and abs(o.length - gs.length) < 120 for o in openings)
+            other = any(p is not m and p is not w and abs((p.angle - m.angle + 90) % 180 - 90) < 0.6
+                        and gap.intersection(p.polygon()).area > 0.3 * min(gap.area, p.polygon().area) for p in strips)
+            hit = tree is not None and gs.length <= max_gap and len(tree.query(gap, predicate='intersects'))
+            if (known or hit) and not other:
+                if gaps is not None:
+                    gaps.append(gs)
                 out[-1] = Strip(m.angle, m.lo, m.hi, m.s, max(m.e, w.e),
                                 tuple(sorted(set(m.handles) | set(w.handles))), m.t)
                 continue
@@ -301,7 +377,137 @@ def bridge_gaps(strips, max_gap, blockers):
     return out
 
 
-def find_walls(sheet: Sheet, rule: dict, level: str, height: float, columns=()):
+def _u_range(poly: Polygon, angle: float):
+    us = [_frame(angle, x, y)[0] for x, y in poly.exterior.coords]
+    return min(us), max(us)
+
+
+_SIZE = re.compile(r'^(\d{3,4})\s*[xX×]\s*(\d{3,4})$')
+
+
+def find_openings(sheet: Sheet, rule: dict, level: str):
+    """Ô cửa từ nhãn (ký hiệu, 'rộng x cao', 'Bệ … n') và nét cửa. Vị trí: hai đầu nét cửa cách nhau đúng bề rộng ghi,
+    gần nhãn nhất. Trả về (ô cửa, nhãn không định vị được)."""
+    layers = rule.get('layers', [])
+    label_re = re.compile(rule.get('nhan', r'^(D|W|VK)\d'))
+    sizes = [(t, _SIZE.match(t.text)) for t in sheet.texts]
+    sizes = [(t, int(m.group(1)), int(m.group(2))) for t, m in sizes if m]
+    sills = [(t, re.search(r'(\d{2,4})', t.text)) for t in sheet.texts if t.text.startswith(rule.get('nhan_be', 'Bệ'))]
+    r = rule.get('ban_kinh_nhan', 1100)
+    tol = rule.get('sai_so_rong', 12)
+    segs = [s for s in sheet.segs if s.layer in layers]
+    pts = sorted({(round(p[0], 1), round(p[1], 1)) for s in segs for p in ((s.ax, s.ay), (s.bx, s.by))})
+    found, lost = [], []
+    for lab in (t for t in sheet.texts if label_re.search(t.text)):
+        near = min(sizes, key=lambda q: math.hypot(q[0].x - lab.x, q[0].y - lab.y), default=None)
+        if near is None or math.hypot(near[0].x - lab.x, near[0].y - lab.y) > r:
+            lost.append(lab)
+            continue
+        t, w, h = near
+        # bệ: dòng chữ dưới kích thước, cùng cụm nhãn
+        sill = min(((math.hypot(q.x - t.x, q.y - t.y), int(m.group(1))) for q, m in sills
+                    if m and abs(q.x - t.x) < 300 and 0 < t.y - q.y < 700), default=(0, 0))[1]
+        reach = w / 2 + rule.get('ban_kinh_tim', 2600)
+        cand = [p for p in pts if math.hypot(p[0] - lab.x, p[1] - lab.y) < reach]
+        options = []
+        for ang in (0.0, 90.0):
+            runs = [(*sorted((_frame(ang, x.ax, x.ay)[0], _frame(ang, x.bx, x.by)[0])), _frame(ang, x.ax, x.ay)[1])
+                    for x in segs if abs((x.angle - ang + 90) % 180 - 90) < 1]
+            q = [_frame(ang, *p) for p in cand]
+            lu, lv = _frame(ang, lab.x, lab.y)
+            for u1, v1 in q:
+                for u2, v2 in q:
+                    if abs(u2 - u1 - w) <= tol and abs(v1 - v2) <= 260:
+                        vm = (v1 + v2) / 2
+                        # nét cửa phải chạy gần suốt bề rộng, để không ghép mép của hai cửa cạnh nhau
+                        rest = [(u1, u2)]
+                        for a, b, v in runs:
+                            if abs(v - vm) <= 200:
+                                rest = _subtract(rest, (a, b))
+                        if sum(b - a for a, b in rest) > 0.1 * w:
+                            continue
+                        d = math.hypot((u1 + u2) / 2 - lu, vm - lv)
+                        options.append(((round(d / 50), -abs(v1 - v2)), Strip(ang, min(v1, v2), max(v1, v2), u1, u2)))
+        options.sort(key=lambda q: q[0])
+        found.append((lab, w, h, sill, options))
+    # nhãn chắc nhất chọn trước; hai nhãn không dùng chung một ô
+    out = []
+    for lab, w, h, sill, options in sorted(found, key=lambda q: q[4][0][0] if q[4] else (1e9, 0)):
+        st = next((s for _, s in options if not any(s.polygon().buffer(120).intersection(o.strip.polygon().buffer(1)).length
+                                                    > 0.4 * w for o in out)), None)
+        if st is None:
+            lost.append(lab)
+        else:
+            out.append(Opening(st, level, lab.text, w / 1000.0, h / 1000.0, sill / 1000.0, sheet.path))
+    return out, lost
+
+
+def join_ends(strips, raw, tol=40):
+    """Chỉnh đầu tường sau khi đổi bề dày: đầu chạm tường ngang (chữ T) dừng ở mặt xây của tường đó; góc chữ L thì
+    tường dày hơn (bằng nhau thì tường phương đứng) đi suốt, tường kia dừng ở mặt xây. raw: dải theo nét bản vẽ."""
+    out = []
+    for i, w in enumerate(strips):
+        s, e = w.s, w.e
+        for j, o in enumerate(strips):
+            da = (o.angle - w.angle) % 180
+            if i == j or not 45 < da < 135:
+                continue
+            # giao hai tim trong hệ của từng tường
+            (ax, ay), (bx, by) = o.axis()
+            u1, v1 = _frame(w.angle, ax, ay)
+            u2, v2 = _frame(w.angle, bx, by)
+            if abs(v2 - v1) < 1e-6:
+                continue
+            ux = u1 + (u2 - u1) * (w.c - v1) / (v2 - v1)
+            x, y = w.to_xy(ux, w.c)
+            uo = _frame(o.angle, x, y)[0]
+            half_w, half_o = raw[i].t / 2, raw[j].t / 2
+            if not o.s - half_w - tol <= uo <= o.e + half_w + tol:
+                continue
+            corner = uo < o.s + half_w + tol or uo > o.e - half_w - tol
+            lead = corner and (w.t, 45 < w.angle < 135) > (o.t, 45 < o.angle < 135)
+            for end in ('s', 'e'):
+                pos = w.s if end == 's' else w.e
+                if abs(pos - ux) > half_o + tol:
+                    continue
+                away = 1 if end == 's' else -1          # hướng từ giao điểm vào thân tường
+                new = ux - away * o.t / 2 if lead else ux + away * o.t / 2
+                if end == 's':
+                    s = new
+                else:
+                    e = new
+        out.append(Strip(w.angle, w.lo, w.hi, s, e, w.handles, w.t) if e - s > 1 else w)
+    return out
+
+
+def merge_overlaps(items):
+    """items: [(dải, bề dày trên bản vẽ)]. Hai đoạn thẳng hàng, cùng bề dày, chạm hoặc chồng nhau thành một tường;
+    phần chồng còn lại giữa hai tường khác nhau thì tường ngắn nhường tường dài."""
+    items = sorted(items, key=lambda q: (round(q[0].angle, 1), round(q[0].c), q[0].t, q[0].s))
+    out = []
+    for w, d in items:
+        m = out[-1][0] if out else None
+        if m and abs(m.angle - w.angle) < 0.6 and abs(m.c - w.c) < 2 and m.t == w.t and w.s <= m.e + 1:
+            out[-1] = (Strip(m.angle, m.lo, m.hi, m.s, max(m.e, w.e), tuple(sorted(set(m.handles) | set(w.handles))), m.t),
+                       out[-1][1])
+        else:
+            out.append((w, d))
+    keep = []
+    for w, d in sorted(out, key=lambda q: -q[0].length):
+        hit = [k.polygon() for k, _ in keep if k.polygon().intersection(w.polygon()).area > 1500]
+        keep += [(s, d) for s in (cut_by_polygons([w], hit, 50, cover=0.05) if hit else [w])]
+    return keep
+
+
+def masonry_thickness(t: int, table) -> int:
+    """Bề dày xây ứng với khoảng cách hai nét trên bản vẽ; ngoài bảng thì giữ nguyên."""
+    for k, v in (table or {}).items():
+        if int(k) == t:
+            return int(v)
+    return t
+
+
+def find_walls(sheet: Sheet, rule: dict, level: str, height: float, columns=(), openings=(), gaps=None):
     segs = sheet.segs_on(rule['layers'])
     strips = pair_strips(segs, rule.get('day_min', 90), rule.get('day_max', 280), rule.get('dai_min', 200),
                          angle_tol=rule.get('lech_goc', 0.5), snap=rule.get('lam_tron', 10),
@@ -309,11 +515,24 @@ def find_walls(sheet: Sheet, rule: dict, level: str, height: float, columns=()):
     if rule.get('layers_cua') or columns:
         blockers = [LineString([(x.ax, x.ay), (x.bx, x.by)]) for x in sheet.segs_on(rule.get('layers_cua') or ['\0'])]
         blockers += [c.polygon() for c in columns]
-        strips = bridge_gaps(strips, rule.get('khe_cua_max', 3000), blockers)
+        strips = bridge_gaps(strips, rule.get('khe_cua_max', 3000), blockers, [o.strip for o in openings], gaps)
+    raw = strips
+    table = rule.get('be_day_xay')
+    if table:
+        thin = []
+        for s in strips:
+            t = masonry_thickness(s.t, table)
+            thin.append(Strip(s.angle, s.c - t / 2, s.c + t / 2, s.s, s.e, s.handles, t))
+        strips = join_ends(thin, raw)
+    pairs = [(s, r.t) for s, r in zip(strips, raw)]
+    if table:
+        pairs = merge_overlaps(pairs)
     if columns and rule.get('cat_tai_cot', True):
-        strips = cut_by_polygons(strips, [c.polygon() for c in columns], rule.get('dai_min', 200))
+        polys = [c.polygon() for c in columns]
+        pairs = [(s, d) for w, d in pairs for s in cut_by_polygons([w], polys, rule.get('dai_min', 200),
+                                                                   cover=rule.get('phu_cot', 0.5))]
     name = rule.get('ten_loai', 'Tường {t}')
-    return [Wall(s, level, height, name.format(t=s.t), sheet.path) for s in strips]
+    return [Wall(s, level, height, name.format(t=s.t), sheet.path, d) for s, d in pairs]
 
 
 _SECTION = re.compile(r'\(\s*(\d{2,4})\s*[xX×]\s*(\d{2,4})\s*\)')
@@ -326,23 +545,71 @@ def _default_section(t: int, defaults):
     return (t, 450)
 
 
-def find_beams(sheet: Sheet, rule: dict, level: str):
-    segs = sheet.segs_on(rule['layers'])
-    strips = pair_strips(segs, rule.get('rong_min', 100), rule.get('rong_max', 420), rule.get('dai_min', 400),
-                         angle_tol=rule.get('lech_goc', 0.5), snap=rule.get('lam_tron', 10),
-                         prefer=rule.get('uu_tien', 'thin'), merge_gap=rule.get('noi_khe', 400))
-    labels = []
+def note_boxes(sheet: Sheet, layers, text_re=r'^(S|\d{2,3})$'):
+    """Khung ghi chú sàn: đa giác kín 4 đỉnh trên layer dầm có chữ 'S', '120'… nằm trong. Trả về các vùng;
+    nét nằm gọn trong vùng (cạnh khung, vạch chia) không phải mép dầm."""
+    rx = re.compile(text_re)
+    notes = [Point(t.x, t.y) for t in sheet.texts if rx.match(t.text)]
+    out = []
+    for p in sheet.polys_on(layers):
+        if len(p.pts) == 4 and Polygon(p.pts).area < 4e6:
+            pg = Polygon(p.pts)
+            if any(pg.contains(n) for n in notes):
+                out.append(pg.buffer(5))
+    return out
+
+
+def section_labels(sheet: Sheet, rule: dict):
+    out = []
     for t in sheet.texts_on(rule.get('layers_nhan')):
         m = _SECTION.search(t.text)
         if m:
-            labels.append((t, int(m.group(1)), int(m.group(2))))
+            out.append((t, int(m.group(1)), int(m.group(2))))
+    return out
+
+
+def _along(text, angle: float, tol=10) -> bool:
+    """Chữ nhãn dầm viết dọc theo dầm; nhãn khác hướng là của dầm khác. Hướng không rõ thì không loại."""
+    return text.rot is None or abs((text.rot - angle + 90) % 180 - 90) <= tol
+
+
+def relabel_spans(beams, sheet: Sheet, rule: dict):
+    """Các dầm thẳng hàng bị nối thành một dải trước khi cắt nhịp, nên một tên có thể gán nhầm cho nhịp khác. Sau khi
+    cắt, mỗi nhãn thuộc về nhịp gần nó nhất (cùng bề rộng, nhãn nằm trong phạm vi nhịp); nhịp không có nhãn giữ tên cũ."""
+    r = rule.get('ban_kinh_nhan', 1500)
+    tol = rule.get('sai_so_rong', 40)
+    pick = {}                                  # số thứ tự nhịp → (khoảng cách, b, h, tên)
+    for t, b, h in section_labels(sheet, rule):
+        best = None
+        for i, bm in enumerate(beams):
+            u, _ = _frame(bm.strip.angle, t.x, t.y)
+            if abs(b - bm.strip.t) > tol or not _along(t, bm.strip.angle) or not bm.strip.s - 200 <= u <= bm.strip.e + 200:
+                continue
+            d = LineString(bm.strip.axis()).distance(Point(t.x, t.y))
+            if d <= r and (best is None or d < best[0]):
+                best = (d, i)
+        if best and (best[1] not in pick or best[0] < pick[best[1]][0]):
+            pick[best[1]] = (best[0], b, h, t.text.split('(')[0].strip())
+    for i, (_, b, h, name) in pick.items():
+        beams[i].b, beams[i].h, beams[i].label = b, h, name
+    return beams
+
+
+def find_beams(sheet: Sheet, rule: dict, level: str):
+    zones = note_boxes(sheet, rule['layers']) if rule.get('bo_khung_ghi_chu', True) else []
+    segs = [s for s in sheet.segs_on(rule['layers'])
+            if not any(z.contains(LineString([(s.ax, s.ay), (s.bx, s.by)])) for z in zones)]
+    strips = pair_strips(segs, rule.get('rong_min', 100), rule.get('rong_max', 420), rule.get('dai_min', 400),
+                         angle_tol=rule.get('lech_goc', 0.5), snap=rule.get('lam_tron', 10),
+                         prefer=rule.get('uu_tien', 'thin'), merge_gap=rule.get('noi_khe', 400))
+    labels = section_labels(sheet, rule)
     r = rule.get('ban_kinh_nhan', 1500)
     beams = []
     for s in strips:
         line = LineString(s.axis())
         best = None
         for t, b, h in labels:
-            if abs(b - s.t) > rule.get('sai_so_rong', 40):
+            if abs(b - s.t) > rule.get('sai_so_rong', 40) or not _along(t, s.angle):
                 continue
             d = line.distance(Point(t.x, t.y))
             if d <= r and (best is None or d < best[0]):

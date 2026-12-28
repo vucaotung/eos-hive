@@ -74,5 +74,5 @@ def compare(model, ddc_path, tol_mm=60):
         rb = sum(b.strip.length for b in model.raw.get('beams', []) if b.level == lv) / 1000
         rep.append(f'| {lv} | {len(mb)} | {sum(b.strip.length for b in mb) / 1000:.2f} | {rb:.2f} | {ob[0]} | {ob[1]:.2f} | '
                    f'{ms:.2f} | {d["slab_area"].get(lv, 0):.2f} |')
-    rep.append(f'\nCửa trong OCD: {d["openings"]} (cad2ifc giai đoạn 1 chưa dựng cửa).')
+    rep.append(f'\nCửa trong OCD: {d["openings"]} (cad2ifc: xem bảng khối lượng).')
     return '\n'.join(rep)
