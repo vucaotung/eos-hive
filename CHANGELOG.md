@@ -3,6 +3,13 @@
 Theo [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/) và [Semantic Versioning](https://semver.org/lang/vi/).
 Trong giai đoạn 0.x, mọi thay đổi lược đồ CSDL có thể phá vỡ; đã triển khai thật thì phải đi qua migration (xem docs/02).
 
+## Chưa phát hành — Gộp 3 bộ plugin xây dựng: vá soát thanh toán, 5 skill mới (khởi động lại eos-mcp, chưa cài lên máy)
+Tùng chọn 28/12 sau khi so 24 skill của 3 bộ plugin ngoài với eos. Viết lại theo bối cảnh eos, không cài plugin và không chép mã.
+- `eos_soat_thanh_toan`: khối lượng cộng dồn qua các đợt không vượt thiết kế (`khoi_luong_da_thanh_toan`); đối chiếu số dư tạm ứng với tạm ứng ban đầu và đã thu hồi; thiếu số dư, thiếu hạn bảo lãnh hoặc bảo lãnh hết hạn trong 30 ngày sau thanh toán thì CẦN LÀM RÕ; hạng mục đã loại ở đợt trước đề nghị lại thì nêu ra. Các trường mới đều tùy chọn, nhưng từ đợt 2 thiếu số cộng dồn sẽ có thêm dòng CẦN LÀM RÕ. Skill `soat-ho-so-thanh-toan` 1.2.0 thêm phần quyết toán.
+- Công cụ mới `eos_tinh_tien_do` (`mcp/src/tiendo.mjs`, mã có `erp_read`, thuần tính toán): số ngày theo năng suất, quan hệ FS/SS/FF, đường găng, dự phòng, lịch nghỉ, so hạn hợp đồng.
+- `du-toan-erp` 1.3.0: soát file dự toán Excel của bên khác theo 6 nhóm lỗi; `scripts/soat_file_du_toan.py` (chỉ đọc, chạy trên máy có Python). `xd-nguyen-tac-chung` 1.2.0: mỗi RFI một vấn đề, có hạn cần trả lời và lý do.
+- Skill mới 1.0.0: `trinh-duyet-vat-lieu` (qaqc-hse, dau-thau-mua-sam), `bao-cao-tuan-cong-truong` (chi-huy-ct), `lap-tien-do-thi-cong` (ke-hoach-tien-do), `soan-hop-dong-thau-phu` và `doc-ho-so-moi-thau` (dau-thau-mua-sam). `deploy/setup_agents_xd.sql` gắn cộng thêm, agent vẫn tắt.
+
 ## Chưa phát hành — Skill hồ sơ chất lượng và kế hoạch nghiệm thu (chưa cài lên máy)
 Từ 5 thư mục Drive Tùng gửi 17/12 (danh mục BBNT, kiểm tra HSCL, mẫu HĐ dịch vụ hồ sơ, đọc hồ sơ dân dụng và giao thông). Nội dung viết lại, không chép nguyên văn; cập nhật theo Luật Xây dựng 135/2025/QH15, NĐ 207/2026/NĐ-CP (thay NĐ 06/2021), TT 32/2026/TT-BXD. Không đưa vào agent các điều khoản kiểu ký hộ, sửa nhật ký cho khớp hồ sơ, mua chứng chỉ/hóa đơn.
 - Skill mới `kiem-tra-ho-so-chat-luong` 1.0.0 (tiêu chí T1–T8, dữ liệu tham chiếu, mẫu Excel báo cáo lỗi) cho qaqc-hse, tai-chinh.

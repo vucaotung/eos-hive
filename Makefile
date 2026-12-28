@@ -21,6 +21,7 @@ test-pipeline: ## Kiểm thử pipeline hồ sơ (Python; cần pip install -r p
 	PYTHONUTF8=1 python3 -m unittest discover -s pipeline/test
 test-skills: ## Kiểm định dạng skill Hermes (frontmatter, công cụ thật, không đóng cứng số hiệu pháp luật)
 	python3 -I scripts/check_skills.py
+	PYTHONUTF8=1 python3 -I scripts/test_soat_file_du_toan.py
 test: test-db test-migration test-mcp test-web test-bridge test-runner test-pipeline test-skills ## Chạy toàn bộ
 acceptance: ## Nghiệm thu đầu–cuối trên MÁY THẬT (tốn LLM; ONLY=A1,A3 để chọn kịch bản)
 	scripts/acceptance.sh $(if $(ONLY),--only $(ONLY))

@@ -818,6 +818,10 @@ try {
     const st2 = await er.callTool({ name: 'eos_soat_thanh_toan', arguments: { task: 503, hop_dong: { ty_le_thu_hoi_tam_ung: 0.2, ty_le_giu_lai_bao_hanh: 0.05, nguon_thu_hoi: 'xx', nguon_giu_lai: 'xx' },
       dot: { so_dot: 1, ty_le_thu_hoi_de_nghi: 0.2, ty_le_giu_lai_de_nghi: 0.05, hang_muc: [{ ten: 'a', don_vi: 'm3', khoi_luong_de_nghi: 1, don_gia_de_nghi: 1, nguon: 'xx' }] } } });
     assert.ok(st2.isError);
+    assert.ok(!(await vt.listTools()).tools.some((t) => t.name === 'eos_tinh_tien_do'));
+    const td = json(await er.callTool({ name: 'eos_tinh_tien_do', arguments: { task: 505, ngay_bat_dau: '2027-01-04', han_hop_dong: '2027-01-05', cong_viec: [{ ma: 'A', ten: 'Đào móng', khoi_luong: 100, nang_suat: 40, nguon: 'BOQ dòng 1' }] } }));
+    assert.equal(td.ngay_hoan_thanh, '2027-01-06'); assert.equal(td.trang_thai, 'KHÔNG ĐẠT');
+    assert.ok((await er.callTool({ name: 'eos_tinh_tien_do', arguments: { task: 503, ngay_bat_dau: '2027-01-04', cong_viec: [{ ma: 'A', ten: 'x', so_ngay: 1, nguon: 'xx' }] } })).isError);
     const other = await er.callTool({ name: 'eos_erp_read', arguments: { task: 503, resource: 'projects' } });
     assert.equal(other.isError, true, 'việc không phải của du-toan');
     const l0 = json(await er.callTool({ name: 'eos_erp_links', arguments: { task: 'T-505' } }));

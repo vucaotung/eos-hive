@@ -1,7 +1,7 @@
 ---
 name: xd-nguyen-tac-chung
 description: Nguyên tắc chung cho mọi agent của công ty xây dựng (CEO, thẩm tra, dự toán, đấu thầu, tiến độ, chỉ huy công trường, QA/QC, tài chính) - thứ bậc hồ sơ khi mâu thuẫn, cấp độ tin cậy của mỗi kết luận, trích nguồn đến tờ bản vẽ hoặc điều khoản, phân biệt bản sửa đổi được phép thi công, mẫu đầu ra bắt buộc (nguồn, bản sửa đổi, dữ liệu tính đến ngày, thông tin còn thiếu, cần người duyệt), những việc agent không bao giờ làm. Nạp trước khi đọc bản vẽ, thuyết minh, dự toán, hợp đồng, nhật ký hay biên bản.
-version: 1.1.0
+version: 1.2.0
 author: Tổ Ong (eos-hive)
 license: MIT
 metadata:
@@ -38,7 +38,7 @@ Bạn làm việc như một **kỹ sư hiện trường/kỹ sư dự án** c�
    - `Thông tin còn thiếu`: cái gì, ai cung cấp.
    - `Cần người duyệt`: có/không, ai (Tùng hoặc Cường theo cổng G1–G7), duyệt cái gì.
    - Phần nội dung; mỗi phát hiện có mức nghiêm trọng (Cao/Trung bình/Thấp), cấp độ tin cậy, nguồn.
-7. **Phát hiện cần bên thiết kế/chủ đầu tư trả lời** thì đề xuất RFI (`eos_erp_propose` với `propose_create_rfi` nếu agent có quyền ERP, nếu không thì ghi vào báo cáo mục "Đề xuất RFI": tiêu đề, tham chiếu, vấn đề, cách hiểu của nhà thầu (ghi rõ là cách hiểu), ảnh hưởng chi phí/tiến độ). Rủi ro thì `propose_create_risk`.
+7. **Phát hiện cần bên thiết kế/chủ đầu tư trả lời** thì đề xuất RFI (`eos_erp_propose` với `propose_create_rfi` nếu agent có quyền ERP, nếu không thì ghi vào báo cáo mục "Đề xuất RFI": tiêu đề, tham chiếu, vấn đề, cách hiểu của nhà thầu (ghi rõ là cách hiểu), ảnh hưởng chi phí/tiến độ, **cần trả lời trước ngày nào và vì sao** — tính ngược từ bước thi công hoặc đặt hàng bị ảnh hưởng; không có tiến độ thì ghi CHƯA RÕ). **Mỗi RFI một vấn đề**; đề xuất phương án nếu có, không trả lời thay thiết kế. Rủi ro thì `propose_create_risk`.
 8. **Phê duyệt gắn với dữ liệu**: một phê duyệt chỉ đúng cho đúng nội dung đã trình; dữ liệu đổi sau khi duyệt thì phải trình lại, nêu rõ phần đổi.
 9. Trước khi làm việc mới trên dự án đã làm, đọc báo cáo cũ của dự án (`eos_project_files`) để không lặp lại và giữ nhất quán.
 

@@ -24,7 +24,8 @@ const mau = () => ({
 
 test('ví dụ đợt 3 ra đúng số của bộ mẫu, tiền là số nguyên đồng', () => {
   const r = soatThanhToan(mau());
-  assert.deepEqual(r.dem, { 'ĐẠT': 3, 'KHÔNG ĐẠT': 5, 'CẦN LÀM RÕ': 2 });
+  // bộ mẫu ra 2 CẦN LÀM RÕ; thêm 1 vì mẫu là đợt 3 mà không có khối lượng đã thanh toán các đợt trước
+  assert.deepEqual(r.dem, { 'ĐẠT': 3, 'KHÔNG ĐẠT': 5, 'CẦN LÀM RÕ': 3 });
   assert.equal(r.tong.gia_tri_de_nghi, 735418000);
   assert.equal(r.tong.gia_tri_sau_soat, 695746000);
   assert.equal(r.tong.de_nghi_nhan, 588334400);
@@ -61,4 +62,53 @@ test('thiếu hồ sơ và số liệu sai kiểu bị từ chối', () => {
   assert.throws(() => soatThanhToan(b));
   const c = mau(); c.hop_dong.ty_le_thu_hoi_tam_ung = 20;
   assert.throws(() => soatThanhToan(c));
+});
+
+const dongCua = (r, ten) => r.dong.filter((d) => d.hang_muc === ten);
+test('khối lượng cộng dồn qua các đợt không vượt thiết kế', () => {
+  const m = mau(); m.dot.hang_muc = [{ ten: 'Ván khuôn', don_vi: 'm2', khoi_luong_de_nghi: 400, khoi_luong_nghiem_thu: 400, khoi_luong_thiet_ke: 612, khoi_luong_da_thanh_toan: 400, don_gia_de_nghi: 215000, don_gia_hop_dong: 215000, nguon: 'BBNT' }];
+  let r = soatThanhToan(m);
+  const d = dongCua(r, 'Ván khuôn');
+  assert.equal(d.length, 1); assert.equal(d[0].trang_thai, 'KHÔNG ĐẠT'); assert.equal(d[0].dieu_chinh, -188 * 215000);
+  assert.match(d[0].phat_hien, /Cộng dồn 800 m2 .* vượt thiết kế 612 m2; đợt này chỉ còn 212 m2/);
+  assert.equal(r.tong.gia_tri_sau_soat, 212 * 215000);
+  assert.equal(dongCua(r, 'Khối lượng cộng dồn').length, 0);
+  m.dot.hang_muc[0].khoi_luong_da_thanh_toan = 700;   // đợt trước đã trả quá thiết kế: đợt này 0, không âm
+  assert.equal(soatThanhToan(m).tong.gia_tri_sau_soat, 0);
+  m.dot.hang_muc[0].khoi_luong_da_thanh_toan = 212; assert.equal(dongCua(soatThanhToan(m), 'Ván khuôn')[0].trang_thai, 'ĐẠT');
+  delete m.dot.hang_muc[0].khoi_luong_da_thanh_toan;
+  assert.equal(dongCua(soatThanhToan(m), 'Khối lượng cộng dồn')[0].trang_thai, 'CẦN LÀM RÕ');
+  m.dot.so_dot = 1; assert.equal(dongCua(soatThanhToan(m), 'Khối lượng cộng dồn').length, 0);
+});
+test('số dư tạm ứng đối chiếu với các đợt trước', () => {
+  const chay = (so_dot, co, bl) => { const m = mau(); m.dot.so_dot = so_dot; m.dot.co_ho_so_dot_truoc = co; m.dot.bao_lanh_tam_ung = { het_han: '2027-12-31', ...bl }; return soatThanhToan(m); };
+  const mot = (...a) => { const d = dongCua(chay(...a), 'Số dư tạm ứng'); assert.equal(d.length, 1); return d[0]; };
+  assert.equal(mot(3, true, { so_du_tam_ung: 1808e6, tam_ung_ban_dau: 2496e6, da_thu_hoi_dot_truoc: 688e6 }).trang_thai, 'ĐẠT');
+  const lech = mot(3, true, { so_du_tam_ung: 1808e6, tam_ung_ban_dau: 2496e6, da_thu_hoi_dot_truoc: 500e6 });
+  assert.equal(lech.trang_thai, 'KHÔNG ĐẠT'); assert.match(lech.phat_hien, /1\.996\.000\.000/);
+  assert.equal(mot(3, false, { so_du_tam_ung: 1808e6, tam_ung_ban_dau: 2496e6, da_thu_hoi_dot_truoc: 500e6 }).trang_thai, 'KHÔNG ĐẠT', 'lệch thì báo cả khi thiếu hồ sơ đợt trước');
+  assert.match(mot(3, true, { so_du_tam_ung: 1808e6 }).phat_hien, /thiếu số tạm ứng ban đầu/);
+  assert.match(mot(3, true, { so_du_tam_ung: 1808e6, tam_ung_ban_dau: 2496e6 }).phat_hien, /thiếu số đã thu hồi/);
+  assert.match(mot(3, true, {}).phat_hien, /Chưa có số dư tạm ứng/);
+  assert.equal(mot(3, true, { tam_ung_ban_dau: 100e6, da_thu_hoi_dot_truoc: 120e6 }).trang_thai, 'KHÔNG ĐẠT');
+  assert.equal(mot(1, false, { so_du_tam_ung: 2496e6, tam_ung_ban_dau: 2496e6 }).trang_thai, 'ĐẠT', 'đợt 1 chưa có đợt trước');
+  // không ghi số dư thì tính ra và vẫn chặn thu hồi ở số còn lại
+  assert.equal(chay(3, true, { tam_ung_ban_dau: 2496e6, da_thu_hoi_dot_truoc: 2446e6 }).tong.thu_hoi_tam_ung, 50e6);
+  const k = mau(); k.hop_dong.ty_le_thu_hoi_tam_ung = 0; k.dot.ty_le_thu_hoi_de_nghi = 0; k.dot.bao_lanh_tam_ung = {};
+  assert.equal(dongCua(soatThanhToan(k), 'Số dư tạm ứng').length, 0, 'hợp đồng không tạm ứng');
+});
+test('bảo lãnh tạm ứng: thiếu ngày, sắp hết hạn, được miễn', () => {
+  const chay = (bl, chi = '2026-12-12') => { const m = mau(); m.dot.bao_lanh_tam_ung = { so_du_tam_ung: 1808e6, ...bl }; m.dot.ngay_du_kien_thanh_toan = chi; return dongCua(soatThanhToan(m), 'Bảo lãnh tạm ứng'); };
+  assert.match(chay({})[0].phat_hien, /chưa có ngày hết hạn bảo lãnh/);
+  assert.equal(chay({ het_han: '2027-06-30' }).length, 0, 'còn xa ngày hết hạn');
+  assert.match(chay({ het_han: '2027-01-11' })[0].phat_hien, /30 ngày sau ngày thanh toán.*chuẩn bị gia hạn/);
+  assert.equal(chay({ het_han: '2027-01-12' }).length, 0);
+  assert.equal(chay({ mien_bao_lanh_nguon: 'HĐ điều 7.3' }).length, 0);
+  const m = mau(); delete m.dot.ngay_du_kien_thanh_toan;
+  assert.match(dongCua(soatThanhToan(m), 'Bảo lãnh tạm ứng')[0].phat_hien, /chưa có ngày dự kiến thanh toán/);
+});
+test('hạng mục đã loại ở đợt trước mà đề nghị lại thì nêu ra', () => {
+  const m = mau(); m.dot.hang_muc[1].da_loai_dot_truoc = { khoi_luong: 26, so_dot: 2, ly_do: 'vượt thiết kế' };
+  const d = dongCua(soatThanhToan(m), 'Ván khuôn');
+  assert.deepEqual(d.map((x) => x.trang_thai), ['CẦN LÀM RÕ', 'ĐẠT']); assert.match(d[0].phat_hien, /Đợt 2 đã loại 26 m2/);
 });
